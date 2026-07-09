@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TripStatus {
+  active
+  done
+  expired
+}
+
+enum ConnectionStatus {
+  pending
+  accepted
+  declined
+}
+
+model User {
+  id           String   @id @default(uuid())
+  collegeEmail String   @unique @map("college_email")
+  passwordHash String   @map("password_hash")
+  phone        String?
+  firstName    String   @map("first_name")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  trips              Trip[]
+  connectionRequests Connection[] @relation("RequestingUser")
+
+  @@map("users")
+}
+
+model Trip {
+  id           String     @id @default(uuid())
+  userId       String     @map("user_id")
+  fromLocation String     @map("from_location")
+  toLocation   String     @map("to_location")
+  travelDate   DateTime   @map("travel_date") @db.Date
+  travelTime   DateTime   @map("travel_time")
+  status       TripStatus @default(active)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  connections Connection[]
+
+  @@unique([userId, fromLocation, toLocation, travelDate, travelTime])
+  @@index([status, fromLocation, toLocation, travelDate, travelTime])
+  @@map("trips")
+}
+
+model Connection {
+  id               String           @id @default(uuid())
+  tripId           String           @map("trip_id")
+  requestingUserId String           @map("requesting_user_id")
+  status           ConnectionStatus @default(pending)
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  trip           Trip @relation(fields: [tripId], references: [id])
+  requestingUser User @relation("RequestingUser", fields: [requestingUserId], references: [id])
+
+  @@unique([tripId, requestingUserId])
+  @@map("connections")
+}
