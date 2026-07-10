@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 
 import { env } from '../config/env';
+import { requireAuth } from '../middleware/auth';
 import { issueOtp, verifyOtp } from '../lib/otp';
 import { comparePassword, DUMMY_PASSWORD_HASH, hashPassword } from '../lib/password';
 import { prisma } from '../lib/prisma';
@@ -246,4 +247,20 @@ authRouter.post('/logout', async (req, res) => {
 
   clearAuthCookies(res);
   res.status(200).json({ message: 'Logged out.' });
+});
+
+authRouter.get('/me', requireAuth, async (req, res) => {
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  res.status(200).json({ id: user.id, email: user.collegeEmail, firstName: user.firstName });
 });
