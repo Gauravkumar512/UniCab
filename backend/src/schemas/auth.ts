@@ -24,3 +24,23 @@ export const registerSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const verifySchema = z.object({
+  email: z.string().email(),
+  otp: z.string().regex(/^[0-9]{6}$/, 'OTP must be 6 digits'),
+});
+
+export type VerifyInput = z.infer<typeof verifySchema>;
+
+export const resendSchema = z.object({
+  email: z.string().email(),
+});
+
+export type ResendInput = z.infer<typeof resendSchema>;

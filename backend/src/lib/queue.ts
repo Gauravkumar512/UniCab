@@ -1,17 +1,8 @@
 import { Queue } from 'bullmq';
 
-import { env } from '../config/env';
+import { createBullConnection } from './bullConnection';
 
-const redisUrl = new URL(env.REDIS_URL);
-
-const connection: { host: string; port: number; password?: string; maxRetriesPerRequest: null } = {
-  host: redisUrl.hostname,
-  port: Number(redisUrl.port),
-  maxRetriesPerRequest: null,
-};
-if (redisUrl.password) {
-  connection.password = redisUrl.password;
-}
+const connection = createBullConnection();
 
 export interface OtpEmailJob {
   email: string;

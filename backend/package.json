@@ -5,6 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsc -p tsconfig.build.json && node dist/server.js",
+    "worker": "tsc -p tsconfig.build.json && node dist/worker.js",
     "build": "tsc -p tsconfig.build.json",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev"
