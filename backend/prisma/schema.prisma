@@ -39,16 +39,15 @@ model Trip {
   userId       String     @map("user_id")
   fromLocation String     @map("from_location")
   toLocation   String     @map("to_location")
-  travelDate   DateTime   @map("travel_date") @db.Date
-  travelTime   DateTime   @map("travel_time")
+  travelAt     DateTime   @map("travel_at")
   status       TripStatus @default(active)
   createdAt    DateTime   @default(now()) @map("created_at")
 
-  user        User         @relation(fields: [userId], references: [id])
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   connections Connection[]
 
-  @@unique([userId, fromLocation, toLocation, travelDate, travelTime])
-  @@index([status, fromLocation, toLocation, travelDate, travelTime])
+  @@unique([userId, fromLocation, toLocation, travelAt])
+  @@index([status, fromLocation, toLocation, travelAt])
   @@map("trips")
 }
 
@@ -59,8 +58,8 @@ model Connection {
   status           ConnectionStatus @default(pending)
   createdAt        DateTime         @default(now()) @map("created_at")
 
-  trip           Trip @relation(fields: [tripId], references: [id])
-  requestingUser User @relation("RequestingUser", fields: [requestingUserId], references: [id])
+  trip           Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  requestingUser User @relation("RequestingUser", fields: [requestingUserId], references: [id], onDelete: Cascade)
 
   @@unique([tripId, requestingUserId])
   @@map("connections")
