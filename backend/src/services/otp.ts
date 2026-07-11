@@ -1,7 +1,7 @@
 import { createHmac, randomInt, randomUUID } from 'node:crypto';
 
 import { env } from '../config/env';
-import { redis } from './redis';
+import { redis } from '../lib/redis';
 
 const OTP_TTL_SECONDS = 300;
 const OTP_COOLDOWN_SECONDS = 60;

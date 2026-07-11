@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
 
-import { createBullConnection } from './bullConnection';
+import { createBullConnection } from '../lib/bullConnection';
 
 const connection = createBullConnection();
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { redis } from './redis';
+import { redis } from '../lib/redis';
 
 const SLIDING_WINDOW_SCRIPT = `
 local key = KEYS[1]

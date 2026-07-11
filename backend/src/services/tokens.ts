@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { createHash, randomBytes } from 'node:crypto';
 import { env } from '../config/env';
-import { redis } from './redis';
+import { redis } from '../lib/redis';
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const REFRESH_TOKEN_TTL_SECONDS = 2 * 24 * 60 * 60;
