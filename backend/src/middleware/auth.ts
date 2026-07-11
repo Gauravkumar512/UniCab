@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
-import { verifyAccessToken } from '../lib/tokens';
+import { verifyAccessToken } from '../services/tokens';
 
 declare global {
   namespace Express {
