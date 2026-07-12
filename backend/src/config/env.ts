@@ -13,6 +13,7 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().optional(),
   EMAIL_FROM_ADDRESS: z.string().min(1).default('onboarding@resend.dev'),
   EMAIL_FROM_NAME: z.string().min(1).default('Campus Cab-Share'),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
 });
 
 export const env = envSchema.parse(process.env);
