@@ -1,0 +1,37 @@
+import { apiClient } from '@/api/client'
+
+export type User = {
+  id: string
+  email: string
+  firstName: string
+}
+
+export async function getMe() {
+  const { data } = await apiClient.get<User>('/auth/me')
+  return data
+}
+
+export async function register(input: { email: string; password: string; phone: string; firstName: string }) {
+  const { data } = await apiClient.post<{ message: string }>('/auth/register', input)
+  return data
+}
+
+export async function login(input: { email: string; password: string }) {
+  const { data } = await apiClient.post<User>('/auth/login', input)
+  return data
+}
+
+export async function verify(input: { email: string; otp: string }) {
+  const { data } = await apiClient.post<{ message: string }>('/auth/verify', input)
+  return data
+}
+
+export async function resend(input: { email: string }) {
+  const { data } = await apiClient.post<{ message: string }>('/auth/resend', input)
+  return data
+}
+
+export async function logout() {
+  const { data } = await apiClient.post<{ message: string }>('/auth/logout')
+  return data
+}
