@@ -76,6 +76,22 @@ export async function searchTrips(req: Request, res: Response): Promise<void> {
   );
 }
 
+export async function getMyTrips(req: Request, res: Response): Promise<void> {
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const trips = await prisma.trip.findMany({
+    where: { userId },
+    select: { id: true, fromLocation: true, toLocation: true, travelAt: true, status: true, createdAt: true },
+    orderBy: { travelAt: 'desc' },
+  });
+
+  res.status(200).json(trips);
+}
+
 export async function markTripDone(req: Request, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {

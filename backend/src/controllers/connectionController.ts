@@ -134,6 +134,48 @@ export async function getIncomingConnections(req: Request, res: Response): Promi
   );
 }
 
+export async function getOutgoingConnections(req: Request, res: Response): Promise<void> {
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const connections = await prisma.connection.findMany({
+    where: { requestingUserId: userId },
+    select: {
+      id: true,
+      status: true,
+      createdAt: true,
+      trip: {
+        select: {
+          id: true,
+          fromLocation: true,
+          toLocation: true,
+          travelAt: true,
+          user: { select: { firstName: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  res.status(200).json(
+    connections.map((connection) => ({
+      id: connection.id,
+      status: connection.status,
+      createdAt: connection.createdAt,
+      tripOwnerFirstName: connection.trip.user.firstName,
+      trip: {
+        id: connection.trip.id,
+        fromLocation: connection.trip.fromLocation,
+        toLocation: connection.trip.toLocation,
+        travelAt: connection.trip.travelAt,
+      },
+    }))
+  );
+}
+
 export async function getConnectionContact(req: Request, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
