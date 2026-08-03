@@ -1,0 +1,259 @@
+# KIETCabs — Campus Cab-Share Platform
+
+A discovery/matching platform for college students traveling to the same destinations around the same time, so they can find each other and split a cab fare. The platform **introduces compatible students** — it never books, manages, or guarantees rides.
+
+---
+
+## How It Works
+
+1. **Register** with your college email (verified via OTP), set a password.
+2. **Post a trip** — pick a from/to location and travel date+time (up to 7 days out).
+3. **Search for rides** — find students on the same route within a ±3 hour window.
+4. **Connect** — send an interest request; the trip owner accepts or declines.
+5. **Coordinate** — once accepted, both parties see each other's phone number and coordinate directly.
+
+---
+
+## Tech Stack
+
+### Backend
+
+| Layer | Choice |
+|---|---|
+| Runtime | Node.js + Express 5 + TypeScript |
+| Database | PostgreSQL (Prisma ORM) |
+| Cache / Queue | Redis (Upstash) + BullMQ |
+| Auth | Email + password login, OTP email verification, access + refresh tokens (httpOnly cookies) |
+| Email | Resend (primary) → Brevo (failover) |
+| Validation | Zod |
+| Containerization | Docker Compose (dev) |
+
+### Frontend
+
+| Layer | Choice |
+|---|---|
+| Framework | React 19 + TypeScript |
+| Build | Vite 8 |
+| Styling | Tailwind CSS 4 |
+| Components | shadcn/ui (Base UI primitives) |
+| Routing | react-router-dom v7 |
+| HTTP | Axios (cookie-based, `withCredentials`) |
+| Icons | lucide-react |
+| Fonts | Geist, Space Grotesk, IBM Plex Mono |
+| Toasts | Sonner |
+
+---
+
+## Project Structure
+
+```
+kietcabs/
+├── backend/
+│   ├── prisma/                 # Prisma schema + migrations
+│   │   └── schema.prisma
+│   ├── src/
+│   │   ├── config/             # Environment config (env.ts)
+│   │   ├── controllers/        # Request handlers
+│   │   │   ├── authController.ts
+│   │   │   ├── tripController.ts
+│   │   │   └── connectionController.ts
+│   │   ├── jobs/               # BullMQ queues & task functions
+│   │   │   ├── queue.ts        # OTP email queue
+│   │   │   ├── email.ts        # Email send logic (Resend → Brevo)
+│   │   │   ├── expiryQueue.ts  # Trip expiry repeatable job
+│   │   │   ├── tripExpiry.ts   # Expire stale trips
+│   │   │   ├── userCleanupQueue.ts
+│   │   │   └── userCleanup.ts  # Delete unverified accounts (>24h)
+│   │   ├── lib/                # Infra clients (Prisma, Redis, BullMQ)
+│   │   ├── middleware/         # Express middleware (auth)
+│   │   ├── routes/             # Route definitions
+│   │   ├── schemas/            # Zod request validation schemas
+│   │   ├── services/           # Business logic (OTP, tokens, rate limit)
+│   │   ├── app.ts              # Express app setup
+│   │   ├── server.ts           # HTTP server entry point
+│   │   └── worker.ts           # BullMQ worker process
+│   ├── docker-compose.yml      # Postgres + Redis for local dev
+│   └── package.json
+│
+├── frontend/
+│   ├── src/
+│   │   ├── api/                # Axios client + per-resource API modules
+│   │   │   ├── client.ts       # Base Axios instance (cookie auth, auto-refresh)
+│   │   │   ├── auth.ts         # register, login, verify, resend, logout, me
+│   │   │   ├── trips.ts        # createTrip, searchTrips, getMyTrips, markDone
+│   │   │   ├── connections.ts  # create, respond, incoming, outgoing, contact
+│   │   │   └── locations.ts    # Fixed location list
+│   │   ├── components/
+│   │   │   ├── layout/         # AppLayout, Navbar, Footer, ProtectedRoute
+│   │   │   ├── ui/             # shadcn/ui primitives (button, card, dialog, etc.)
+│   │   │   ├── empty-state.tsx
+│   │   │   ├── legal-page.tsx
+│   │   │   └── trip-stub.tsx
+│   │   ├── hooks/
+│   │   │   └── use-auth.tsx    # Auth context provider + useAuth hook
+│   │   ├── lib/                # Utility helpers (cn, datetime, async)
+│   │   ├── pages/              # Page components (see Routes below)
+│   │   ├── router/
+│   │   │   └── app-router.tsx  # Route definitions (public + protected)
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── index.css           # Tailwind directives + CSS custom properties
+│   └── package.json
+│
+├── docs/
+│   ├── ARCHITECTURE.md         # Architecture decisions & rationale
+│   └── WORKFLOW.md             # End-to-end application workflow
+│
+└── README.md
+```
+
+---
+
+## API Endpoints
+
+### Auth (`/auth`)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/register` | — | Register with college email, password, phone, name |
+| POST | `/auth/login` | — | Login with email + password |
+| POST | `/auth/verify` | — | Verify OTP from registration email |
+| POST | `/auth/resend` | — | Resend OTP |
+| POST | `/auth/refresh` | Cookie | Rotate access + refresh tokens |
+| POST | `/auth/logout` | Cookie | Revoke refresh token, clear cookies |
+| GET | `/auth/me` | ✓ | Get current authenticated user |
+
+### Trips (`/trips`)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/trips` | ✓ | Create a new trip |
+| GET | `/trips/search` | ✓ | Search for matching trips (±3hr window) |
+| GET | `/trips/mine` | ✓ | Get all trips posted by current user |
+| PATCH | `/trips/:id/done` | ✓ | Mark own trip as done |
+
+### Connections (`/connections`)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/connections` | ✓ | Send a connection request on a trip |
+| PATCH | `/connections/:id` | ✓ | Accept or decline a connection request |
+| GET | `/connections/incoming` | ✓ | Get incoming requests for your trips |
+| GET | `/connections/outgoing` | ✓ | Get your outgoing connection requests |
+| GET | `/connections/:id/contact` | ✓ | Reveal contact info (accepted connections only) |
+
+### Misc
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/health` | Health check |
+
+---
+
+## Frontend Routes
+
+| Path | Auth | Page |
+|---|---|---|
+| `/` | Public | Landing page |
+| `/login` | Public | Login |
+| `/register` | Public | Registration + OTP verification |
+| `/trips/search` | Protected | Post a trip, search rides, send connect requests |
+| `/connections` | Protected | View incoming requests, accept/decline, reveal contact |
+| `/terms` | Public | Terms of service |
+| `/privacy` | Public | Privacy policy |
+| `/support` | Public | Support / contact |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js ≥ 20
+- Docker & Docker Compose (for local Postgres + Redis)
+
+### 1. Backend
+
+```bash
+cd backend
+
+# Start Postgres + Redis containers
+docker compose up -d
+
+# Install dependencies
+npm install
+
+# Copy env and configure
+cp .env.example .env
+# Edit .env — set JWT_SECRET, OTP_SECRET, email API keys, etc.
+
+# Generate Prisma client + run migrations
+npm run prisma:generate
+npm run prisma:migrate
+
+# Start the API server (default: http://localhost:4000)
+npm run dev
+
+# Start the BullMQ worker (separate terminal)
+npm run worker
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+
+# Install dependencies
+npm install
+
+# Copy env and configure
+cp .env.example .env
+# Edit .env if needed (defaults point to localhost:4000)
+
+# Start dev server (default: http://localhost:5173)
+npm run dev
+```
+
+See `backend/.env.example` and `frontend/.env.example` for the full list of required environment variables.
+
+---
+
+## Architecture
+
+The backend follows a layered architecture:
+
+```
+routes/ → controllers/ → services/ | jobs/ → lib/
+```
+
+- **Routes** — thin HTTP wiring, no logic
+- **Controllers** — request handling, validation, response shaping
+- **Services** — reusable business logic (OTP, tokens, passwords, rate limiting)
+- **Jobs** — BullMQ queue definitions and task functions (email, trip expiry, user cleanup)
+- **Lib** — pure infrastructure (Prisma client, Redis client, error helpers)
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed design decisions and [docs/WORKFLOW.md](docs/WORKFLOW.md) for end-to-end application workflows.
+
+---
+
+## Key Design Decisions
+
+- **Cookie-based auth** — access + refresh tokens delivered as `httpOnly`, `secure`, `sameSite` cookies. No tokens in `localStorage` or headers.
+- **Fixed locations** — curated list of ~10 campus-area locations (dropdown), not freeform geolocation.
+- **Pull-based matching** — students check the site themselves; no push notifications or match alerts.
+- **Mutual-consent contact reveal** — phone numbers never appear in search results. Only shown after the trip owner explicitly accepts a connection request.
+- **No caching on search** — direct Postgres query against a composite index runs in ~20ms at this scale, simpler than maintaining cache invalidation.
+
+---
+
+## Contributing
+
+This is currently a solo-maintained project, but contributions are welcome.
+
+- **Bugs / feature requests** — open a GitHub issue with steps to reproduce (for bugs) or the problem you're trying to solve (for features).
+- **Pull requests** — fork the repo, create a branch off `main`, and keep PRs scoped to one change. Match the existing layered architecture (`routes/ → controllers/ → services/ | jobs/ → lib/` on the backend) and run `npm run build` / `tsc --noEmit` before submitting.
+- **Local setup** — see [Getting Started](#getting-started) above.
+
+## License
+
+ISC — see [LICENSE](LICENSE).
