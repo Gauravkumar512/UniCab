@@ -32,13 +32,13 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
     .cookie('access_token', accessToken, {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: ACCESS_TOKEN_TTL_MS,
     })
     .cookie('refresh_token', refreshToken, {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: REFRESH_TOKEN_TTL_MS,
       path: '/auth',
     });
