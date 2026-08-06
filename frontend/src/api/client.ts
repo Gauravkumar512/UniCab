@@ -32,8 +32,7 @@ apiClient.interceptors.response.use(
       axios.isAxiosError(error) &&
       error.response?.status === 401 &&
       !original._retry &&
-      !original.url?.endsWith('/auth/refresh') &&
-      !original.url?.endsWith('/auth/me')
+      !original.url?.endsWith('/auth/refresh')
     ) {
       if (isRefreshing) {
         // Another refresh is in-flight — queue this request and wait
