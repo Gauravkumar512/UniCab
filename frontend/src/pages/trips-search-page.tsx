@@ -234,6 +234,12 @@ function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!travelDate || !travelTime) {
+      setError('Please select both a date and time.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const trip = await withMinDuration(
@@ -342,6 +348,12 @@ function SearchTrips() {
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!travelDate || !travelTime) {
+      setError('Please select both a date and time.');
+      return;
+    }
+
     setIsSearching(true);
     try {
       const data = await withMinDuration(
