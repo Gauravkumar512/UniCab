@@ -74,15 +74,27 @@ export async function register(req: Request, res: Response): Promise<void> {
     if (!isUniqueConstraintViolation(err)) {
       throw err;
     }
-    const updated = await prisma.user.updateMany({
-      where: { collegeEmail: email, verified: false },
-      data: { passwordHash, phone, firstName },
-    });
 
-    if (updated.count === 0) {
+    // An account already exists for this email. If it's unverified, do NOT overwrite its credentials
+    const existing = await prisma.user.findUnique({ where: { collegeEmail: email } });
+    if (!existing || existing.verified) {
       res.status(409).json({ error: 'Email already registered.' });
       return;
     }
+
+    const issueResult = await issueOtp(email);
+
+    if (issueResult.status === 'rate_limited') {
+      res.status(429).json({ error: 'Too many verification codes requested. Try again later.' });
+      return;
+    }
+
+    if (issueResult.status === 'issued') {
+      await otpEmailQueue.add('send-otp', { email, firstName: existing.firstName, otp: issueResult.otp });
+    }
+
+    res.status(200).json({ message: 'OTP already sent. Check your inbox.' });
+    return;
   }
 
   const issueResult = await issueOtp(email);
