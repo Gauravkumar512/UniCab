@@ -14,6 +14,7 @@ export type SearchResult = {
   id: string
   travelAt: string
   firstName: string
+  alreadyRequested: boolean
 }
 
 export async function createTrip(input: { fromLocation: string; toLocation: string; travelAt: string }) {

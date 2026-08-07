@@ -124,11 +124,8 @@ export async function login(req: Request, res: Response): Promise<void> {
   const { password } = parsed.data;
   const email = parsed.data.email.toLowerCase();
 
-  const [emailAllowed, ipAllowed] = await Promise.all([
-    slidingWindowLimit(`login-email:${email}`, LOGIN_EMAIL_LIMIT, LOGIN_EMAIL_WINDOW_MS),
-    slidingWindowLimit(`login-ip:${req.ip}`, LOGIN_IP_LIMIT, HOUR_MS),
-  ]);
-  if (!emailAllowed || !ipAllowed) {
+  const ipAllowed = await slidingWindowLimit(`login-ip:${req.ip}`, LOGIN_IP_LIMIT, HOUR_MS);
+  if (!ipAllowed) {
     res.status(429).json({ error: 'Too many login attempts. Try again later.' });
     return;
   }
@@ -138,6 +135,17 @@ export async function login(req: Request, res: Response): Promise<void> {
   const passwordValid = await comparePassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   if (!user || !passwordValid) {
+
+    const failAllowed = await slidingWindowLimit(
+      `login-fail:${req.ip}:${email}`,
+      LOGIN_EMAIL_LIMIT,
+      LOGIN_EMAIL_WINDOW_MS
+    );
+    if (!failAllowed) {
+      res.status(429).json({ error: 'Too many login attempts. Try again later.' });
+      return;
+    }
+
     res.status(401).json({ error: 'Invalid email or password.' });
     return;
   }

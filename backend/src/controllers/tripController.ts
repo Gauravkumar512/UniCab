@@ -65,13 +65,21 @@ export async function searchTrips(req: Request, res: Response): Promise<void> {
       user: { select: { firstName: true } },
     },
     orderBy: { travelAt: 'asc' },
+    take: 50,
   });
+
+  const existingConnections = await prisma.connection.findMany({
+    where: { requestingUserId: userId, tripId: { in: trips.map((trip) => trip.id) } },
+    select: { tripId: true },
+  });
+  const requestedTripIds = new Set(existingConnections.map((connection) => connection.tripId));
 
   res.status(200).json(
     trips.map((trip) => ({
       id: trip.id,
       travelAt: trip.travelAt,
       firstName: trip.user.firstName,
+      alreadyRequested: requestedTripIds.has(trip.id),
     }))
   );
 }
