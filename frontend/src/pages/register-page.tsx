@@ -7,11 +7,13 @@ import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAuth } from '@/hooks/use-auth';
 
 const COLLEGE_EMAIL_DOMAIN = import.meta.env.VITE_COLLEGE_EMAIL_DOMAIN;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -42,8 +44,14 @@ export function RegisterPage() {
     setIsSubmitting(true);
     try {
       await verify({ email, otp });
-      toast.success('Email verified. Sign in to keep going.');
-      navigate('/login');
+      try {
+        await login(email, password);
+        toast.success('Email verified. Welcome aboard!');
+        navigate('/trips/search');
+      } catch {
+        toast.success('Email verified. Sign in to keep going.');
+        navigate('/login');
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
     } finally {

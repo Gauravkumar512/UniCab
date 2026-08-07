@@ -93,6 +93,11 @@ export async function updateConnection(req: Request, res: Response): Promise<voi
     return;
   }
 
+  if (connection.trip.status !== 'active') {
+    res.status(400).json({ error: 'This trip is no longer active.' });
+    return;
+  }
+
   const updated = await prisma.connection.updateMany({
     where: { id, status: 'pending' },
     data: { status },

@@ -364,6 +364,7 @@ function SearchTrips() {
         })
       );
       setResults(data);
+      setSentIds(new Set(data.filter((result) => result.alreadyRequested).map((result) => result.id)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
     } finally {
