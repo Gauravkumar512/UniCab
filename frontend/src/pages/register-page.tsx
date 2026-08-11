@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 
 const COLLEGE_EMAIL_DOMAIN = import.meta.env.VITE_COLLEGE_EMAIL_DOMAIN;
+const RESEND_COOLDOWN_SECONDS = 60;
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -22,6 +23,30 @@ export function RegisterPage() {
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const startCooldown = useCallback(() => {
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    if (cooldownRef.current) clearInterval(cooldownRef.current);
+    cooldownRef.current = setInterval(() => {
+      setResendCooldown((prev) => {
+        if (prev <= 1) {
+          clearInterval(cooldownRef.current!);
+          cooldownRef.current = null;
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
+
+  // Clean up interval on unmount
+  useEffect(() => {
+    return () => {
+      if (cooldownRef.current) clearInterval(cooldownRef.current);
+    };
+  }, []);
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
@@ -30,6 +55,7 @@ export function RegisterPage() {
     try {
       await registerRequest({ email, firstName, phone, password });
       setStep('otp');
+      startCooldown();
       toast.success('Code sent — check your inbox.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
@@ -62,6 +88,7 @@ export function RegisterPage() {
   async function handleResend() {
     try {
       await resend({ email });
+      startCooldown();
       toast.info('If that email has a pending registration, a new code was sent.');
     } catch {
       toast.error('Could not resend code right now. Please try again shortly.');
@@ -136,8 +163,8 @@ export function RegisterPage() {
               <Button type="submit" disabled={isSubmitting} className="bg-transit hover:bg-transit/90">
                 {isSubmitting ? 'Verifying…' : 'Verify email'}
               </Button>
-              <Button type="button" variant="ghost" onClick={handleResend}>
-                Resend code
+              <Button type="button" variant="ghost" onClick={handleResend} disabled={resendCooldown > 0}>
+                {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
               </Button>
             </form>
           )}
