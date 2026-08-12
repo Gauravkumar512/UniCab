@@ -96,14 +96,11 @@ function OtpInput({ value, onChange, disabled = false, className, id }: OtpInput
   }, []);
 
   return (
-    <div className={cn('flex w-full items-center justify-center gap-1.5 sm:gap-2.5', className)} id={id}>
+    <div className={cn('flex w-full items-center justify-center gap-1.5', className)} id={id}>
       {digits.map((digit, i) => (
         <React.Fragment key={i}>
           {i === 3 && (
-            <span
-              className="mx-0.5 shrink-0 text-base font-medium text-muted-foreground select-none sm:text-lg"
-              aria-hidden
-            >
+            <span className="mx-0.5 shrink-0 text-base font-medium text-muted-foreground select-none" aria-hidden>
               –
             </span>
           )}
@@ -124,7 +121,7 @@ function OtpInput({ value, onChange, disabled = false, className, id }: OtpInput
             onFocus={handleFocus}
             aria-label={`Digit ${i + 1}`}
             className={cn(
-              'h-11 w-9 shrink-0 rounded-xl border-2 bg-muted/30 text-center font-mono text-lg font-semibold shadow-sm sm:h-12 sm:w-10 sm:rounded-2xl sm:text-xl md:h-14 md:w-12 md:text-2xl',
+              'h-11 w-9 shrink-0 rounded-xl border-2 bg-muted/30 text-center font-mono text-lg font-semibold shadow-sm',
               'outline-none transition-all duration-200',
               'border-input hover:border-ring/50',
               'focus:scale-105 focus:border-transit focus:bg-card focus:ring-4 focus:ring-transit/20',

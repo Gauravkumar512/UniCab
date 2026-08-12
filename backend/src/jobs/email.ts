@@ -28,17 +28,17 @@ function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text
     .split('')
     .map(
       (digit) =>
-        `<span style="display:inline-block;width:36px;height:44px;line-height:44px;margin:0 4px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:24px;font-weight:700;color:#065f46;">${digit}</span>`
+        `<span style="display:inline-block;width:30px;height:38px;line-height:38px;margin:0 3px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:19px;font-weight:700;color:#065f46;">${digit}</span>`
     )
     .join('');
 
   const html = `
-<div style="background:#f4f4f5;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border:1px solid #e4e4e7;">
+<div style="background:#f4f4f5;padding:32px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 20px;border:1px solid #e4e4e7;">
     <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.04em;color:#059669;text-transform:uppercase;">CampusCabShare</p>
     <h1 style="margin:0 0 16px;font-size:20px;color:#18181b;">Verify your email</h1>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#3f3f46;">Hi ${firstName}, use the code below to finish setting up your account.</p>
-    <div style="text-align:center;margin:0 0 20px;">${otpDigits}</div>
+    <div style="text-align:center;margin:0 0 20px;white-space:nowrap;">${otpDigits}</div>
     <p style="margin:0 0 4px;font-size:14px;color:#71717a;">This code expires in <strong>5 minutes</strong>.</p>
     <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#a1a1aa;">Didn't request this? You can safely ignore this email — your account is still secure.</p>
   </div>
