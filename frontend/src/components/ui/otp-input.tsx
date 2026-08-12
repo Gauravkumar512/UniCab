@@ -16,7 +16,7 @@ interface OtpInputProps {
 function OtpInput({ value, onChange, disabled = false, className, id }: OtpInputProps) {
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
-  const digits = value.padEnd(OTP_LENGTH, '').slice(0, OTP_LENGTH).split('');
+  const digits = value.padEnd(OTP_LENGTH, ' ').slice(0, OTP_LENGTH).split('');
 
   const focusInput = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(index, OTP_LENGTH - 1));
@@ -96,11 +96,14 @@ function OtpInput({ value, onChange, disabled = false, className, id }: OtpInput
   }, []);
 
   return (
-    <div className={cn('flex items-center justify-center gap-2 sm:gap-3', className)} id={id}>
+    <div className={cn('flex w-full items-center justify-center gap-1.5 sm:gap-2.5', className)} id={id}>
       {digits.map((digit, i) => (
         <React.Fragment key={i}>
           {i === 3 && (
-            <span className="mx-0.5 text-lg font-medium text-muted-foreground select-none" aria-hidden>
+            <span
+              className="mx-0.5 shrink-0 text-base font-medium text-muted-foreground select-none sm:text-lg"
+              aria-hidden
+            >
               –
             </span>
           )}
@@ -121,12 +124,12 @@ function OtpInput({ value, onChange, disabled = false, className, id }: OtpInput
             onFocus={handleFocus}
             aria-label={`Digit ${i + 1}`}
             className={cn(
-              'h-12 w-10 sm:h-14 sm:w-12 rounded-xl border-2 bg-transparent text-center font-mono text-xl sm:text-2xl font-semibold',
+              'h-11 w-9 shrink-0 rounded-xl border-2 bg-muted/30 text-center font-mono text-lg font-semibold shadow-sm sm:h-12 sm:w-10 sm:rounded-2xl sm:text-xl md:h-14 md:w-12 md:text-2xl',
               'outline-none transition-all duration-200',
               'border-input hover:border-ring/50',
-              'focus:border-transit focus:ring-4 focus:ring-transit/20 focus:scale-105',
+              'focus:scale-105 focus:border-transit focus:bg-card focus:ring-4 focus:ring-transit/20',
               'disabled:pointer-events-none disabled:opacity-50',
-              digit.trim() && 'border-transit/60 bg-transit/5'
+              digit.trim() && 'border-transit/60 bg-transit/5 text-transit'
             )}
           />
         </React.Fragment>

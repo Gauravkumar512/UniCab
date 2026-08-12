@@ -46,7 +46,7 @@ function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text
 
   const text = `Hi ${job.firstName},\n\nYour CampusCabShare verification code is ${job.otp}. It expires in 5 minutes.\n\nDidn't request this? You can safely ignore this email.`;
 
-  return { subject: `${job.otp} is your CampusCabShare verification code`, html, text };
+  return { subject: `CampusCabShare verification code`, html, text };
 }
 
 async function sendViaResend(job: OtpEmailJob): Promise<void> {
