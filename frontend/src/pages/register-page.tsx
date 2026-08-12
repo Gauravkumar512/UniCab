@@ -6,6 +6,7 @@ import { register as registerRequest, resend, verify } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { OtpInput } from '@/components/ui/otp-input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -66,6 +67,10 @@ export function RegisterPage() {
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^[0-9]{6}$/.test(otp)) {
+      setError('Enter the 6-digit code.');
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
@@ -146,18 +151,9 @@ export function RegisterPage() {
             </form>
           ) : (
             <form className="flex flex-col gap-4" onSubmit={handleVerify}>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="otp">Verification code</Label>
-                <Input
-                  id="otp"
-                  required
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  className="font-mono text-lg tracking-[0.3em]"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                />
+                <OtpInput id="otp" value={otp} onChange={setOtp} disabled={isSubmitting} />
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <Button type="submit" disabled={isSubmitting} className="bg-transit hover:bg-transit/90">

@@ -32,7 +32,8 @@ apiClient.interceptors.response.use(
       axios.isAxiosError(error) &&
       error.response?.status === 401 &&
       !original._retry &&
-      !original.url?.endsWith('/auth/refresh')
+      !original.url?.endsWith('/auth/refresh') &&
+      !original.url?.endsWith('/auth/login')
     ) {
       if (isRefreshing) {
         // Another refresh is in-flight — queue this request and wait
@@ -58,8 +59,10 @@ apiClient.interceptors.response.use(
     }
 
     if (axios.isAxiosError(error) && error.response) {
-      const data = error.response.data as { error?: string; message?: string } | undefined;
-      const message = data?.error ?? data?.message ?? error.message;
+      const data = error.response.data as
+        | { error?: string; message?: string; issues?: { message?: string }[] }
+        | undefined;
+      const message = data?.issues?.[0]?.message ?? data?.error ?? data?.message ?? error.message;
       throw new ApiError(error.response.status, message);
     }
     throw error;
