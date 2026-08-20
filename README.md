@@ -218,6 +218,34 @@ See `backend/.env.example` and `frontend/.env.example` for the full list of requ
 
 ---
 
+## Testing
+
+Backend tests (Vitest + Supertest) run against the same local Postgres/Redis
+containers as dev — no mocked database, so constraint/race-condition bugs
+actually surface.
+
+```bash
+cd backend
+
+# Start Postgres + Redis (safe to re-run if already up)
+npm run test:db:up
+
+# Apply pending migrations to the test DB, then run the suite
+npm test
+
+# Watch mode
+npm run test:watch
+```
+
+Test config lives in `backend/tests/` — `tests/.env.test` (gitignored) points
+at the compose Postgres/Redis with separate JWT/OTP secrets, `tests/setup.ts`
+truncates tables and flushes Redis between tests, and `tests/helpers/agent.ts`
+gives each test a verified, logged-in user via a cookie-jar Supertest agent.
+Covers the full auth lifecycle, trip/connection authorization rules, the
+nightly expiry/cleanup jobs, and core services (OTP, tokens, rate limiting).
+
+---
+
 ## Architecture
 
 The backend follows a layered architecture:
@@ -251,7 +279,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed design decisions a
 This is currently a solo-maintained project, but contributions are welcome.
 
 - **Bugs / feature requests** — open a GitHub issue with steps to reproduce (for bugs) or the problem you're trying to solve (for features).
-- **Pull requests** — fork the repo, create a branch off `main`, and keep PRs scoped to one change. Match the existing layered architecture (`routes/ → controllers/ → services/ | jobs/ → lib/` on the backend) and run `npm run build` / `tsc --noEmit` before submitting.
+- **Pull requests** — fork the repo, create a branch off `main`, and keep PRs scoped to one change. Match the existing layered architecture (`routes/ → controllers/ → services/ | jobs/ → lib/` on the backend) and run `npm run build` / `tsc --noEmit` and `npm test` (backend) before submitting.
 - **Local setup** — see [Getting Started](#getting-started) above.
 
 ## License
