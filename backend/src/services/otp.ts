@@ -9,12 +9,14 @@ const MAX_OTP_ATTEMPTS = 5;
 const OTP_ISSUE_RATE_LIMIT = 5;
 const OTP_ISSUE_RATE_WINDOW_MS = 60 * 60 * 1000;
 
-function otpKey(email: string): string {
-  return `otp:${email}`;
+export type OtpPurpose = 'register' | 'reset-password';
+
+function otpKey(email: string, purpose: OtpPurpose): string {
+  return `otp:${purpose}:${email}`;
 }
 
-function otpIssueRateKey(email: string): string {
-  return `otp-issue:${email}`;
+function otpIssueRateKey(email: string, purpose: OtpPurpose): string {
+  return `otp-issue:${purpose}:${email}`;
 }
 
 function hashOtp(otp: string): string {
@@ -92,7 +94,7 @@ return 'invalid'
 
 export type IssueOtpResult = { status: 'issued'; otp: string } | { status: 'cooldown' } | { status: 'rate_limited' };
 
-export async function issueOtp(email: string): Promise<IssueOtpResult> {
+export async function issueOtp(email: string, purpose: OtpPurpose = 'register'): Promise<IssueOtpResult> {
   const otp = generateOtp();
   const hash = hashOtp(otp);
   const now = Date.now();
@@ -101,8 +103,8 @@ export async function issueOtp(email: string): Promise<IssueOtpResult> {
   const status = (await redis.eval(
     ISSUE_SCRIPT,
     2,
-    otpKey(email),
-    otpIssueRateKey(email),
+    otpKey(email, purpose),
+    otpIssueRateKey(email, purpose),
     now,
     OTP_ISSUE_RATE_WINDOW_MS,
     OTP_ISSUE_RATE_LIMIT,
@@ -120,8 +122,18 @@ export async function issueOtp(email: string): Promise<IssueOtpResult> {
 
 export type OtpVerifyResult = 'success' | 'invalid' | 'expired' | 'locked';
 
-export async function verifyOtp(email: string, submittedOtp: string): Promise<OtpVerifyResult> {
+export async function verifyOtp(
+  email: string,
+  submittedOtp: string,
+  purpose: OtpPurpose = 'register'
+): Promise<OtpVerifyResult> {
   const submittedHash = hashOtp(submittedOtp);
 
-  return (await redis.eval(VERIFY_SCRIPT, 1, otpKey(email), submittedHash, MAX_OTP_ATTEMPTS)) as OtpVerifyResult;
+  return (await redis.eval(
+    VERIFY_SCRIPT,
+    1,
+    otpKey(email, purpose),
+    submittedHash,
+    MAX_OTP_ATTEMPTS
+  )) as OtpVerifyResult;
 }

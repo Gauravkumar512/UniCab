@@ -4,7 +4,14 @@ import { env } from '../config/env';
 import { otpEmailQueue } from '../jobs/queue';
 import { prisma } from '../lib/prisma';
 import { isUniqueConstraintViolation } from '../lib/prismaErrors';
-import { loginSchema, registerSchema, resendSchema, verifySchema } from '../schemas/auth';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resendSchema,
+  resetPasswordSchema,
+  verifySchema,
+} from '../schemas/auth';
 import { issueOtp, verifyOtp } from '../services/otp';
 import { comparePassword, DUMMY_PASSWORD_HASH, hashPassword } from '../services/password';
 import { slidingWindowLimit } from '../services/rateLimit';
@@ -12,6 +19,7 @@ import {
   ACCESS_TOKEN_TTL_MS,
   issueRefreshToken,
   REFRESH_TOKEN_TTL_MS,
+  revokeAllRefreshTokensForUser,
   revokeRefreshToken,
   rotateRefreshToken,
   signAccessToken,
@@ -26,6 +34,9 @@ const LOGIN_IP_LIMIT = 20;
 const VERIFY_IP_LIMIT = 20;
 const RESEND_IP_LIMIT = 20;
 const RESEND_GENERIC_MESSAGE = { message: 'If that email has a pending registration, a new code was sent.' };
+const FORGOT_PASSWORD_IP_LIMIT = 20;
+const RESET_PASSWORD_IP_LIMIT = 20;
+const FORGOT_PASSWORD_GENERIC_MESSAGE = { message: 'If that email is registered, a reset code was sent.' };
 
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
   res
@@ -135,7 +146,6 @@ export async function login(req: Request, res: Response): Promise<void> {
   const passwordValid = await comparePassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   if (!user || !passwordValid) {
-
     const failAllowed = await slidingWindowLimit(
       `login-fail:${req.ip}:${email}`,
       LOGIN_EMAIL_LIMIT,
@@ -224,6 +234,78 @@ export async function resend(req: Request, res: Response): Promise<void> {
   }
 
   res.status(200).json(RESEND_GENERIC_MESSAGE);
+}
+
+export async function forgotPassword(req: Request, res: Response): Promise<void> {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid input', issues: parsed.error.issues });
+    return;
+  }
+
+  const email = parsed.data.email.toLowerCase();
+
+  const ipAllowed = await slidingWindowLimit(`forgot-password-ip:${req.ip}`, FORGOT_PASSWORD_IP_LIMIT, HOUR_MS);
+  if (!ipAllowed) {
+    res.status(200).json(FORGOT_PASSWORD_GENERIC_MESSAGE);
+    return;
+  }
+
+  const user = await prisma.user.findUnique({ where: { collegeEmail: email } });
+  if (!user || !user.verified) {
+    res.status(200).json(FORGOT_PASSWORD_GENERIC_MESSAGE);
+    return;
+  }
+
+  const issueResult = await issueOtp(email, 'reset-password');
+  if (issueResult.status === 'issued') {
+    await otpEmailQueue.add('send-otp', {
+      email,
+      firstName: user.firstName,
+      otp: issueResult.otp,
+      purpose: 'reset-password',
+    });
+  }
+
+  res.status(200).json(FORGOT_PASSWORD_GENERIC_MESSAGE);
+}
+
+export async function resetPassword(req: Request, res: Response): Promise<void> {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid input', issues: parsed.error.issues });
+    return;
+  }
+
+  const { otp, password } = parsed.data;
+  const email = parsed.data.email.toLowerCase();
+
+  const ipAllowed = await slidingWindowLimit(`reset-password-ip:${req.ip}`, RESET_PASSWORD_IP_LIMIT, HOUR_MS);
+  if (!ipAllowed) {
+    res.status(429).json({ error: 'Too many attempts. Try again later.' });
+    return;
+  }
+
+  const result = await verifyOtp(email, otp, 'reset-password');
+
+  switch (result) {
+    case 'success': {
+      const passwordHash = await hashPassword(password);
+      const user = await prisma.user.update({ where: { collegeEmail: email }, data: { passwordHash } });
+      await revokeAllRefreshTokensForUser(user.id);
+      res.status(200).json({ message: 'Password reset. You can now log in.' });
+      return;
+    }
+    case 'invalid':
+      res.status(400).json({ error: 'Incorrect OTP. Please try again.' });
+      return;
+    case 'locked':
+      res.status(429).json({ error: 'Too many incorrect attempts. Please request a new OTP.' });
+      return;
+    case 'expired':
+      res.status(400).json({ error: 'OTP expired or not requested. Please request a new one.' });
+      return;
+  }
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {

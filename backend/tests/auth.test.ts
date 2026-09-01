@@ -1,6 +1,6 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
 import type { Mock } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { app } from '../src/app';
 import { otpEmailQueue } from '../src/jobs/queue';
@@ -124,7 +124,7 @@ describe('auth flow', () => {
   it('issues a fresh OTP on resend once the previous cooldown is cleared', async () => {
     const user = makeUser();
     await request(app).post('/auth/register').send(user).expect(200);
-    await redis.del(`otp:${user.email}`);
+    await redis.del(`otp:register:${user.email}`);
     (otpEmailQueue.add as unknown as Mock).mockClear();
     const res = await request(app).post('/auth/resend').send({ email: user.email });
     expect(res.status).toBe(200);
@@ -166,5 +166,98 @@ describe('auth flow', () => {
     await prisma.user.delete({ where: { collegeEmail: user.email } });
     const res = await agent.get('/auth/me');
     expect(res.status).toBe(401);
+  });
+
+  it('sends a reset-password OTP for a verified user', async () => {
+    const user = makeUser();
+    await registerAndVerify(user);
+    (otpEmailQueue.add as unknown as Mock).mockClear();
+    const res = await request(app).post('/auth/forgot-password').send({ email: user.email });
+    expect(res.status).toBe(200);
+    expect(otpEmailQueue.add).toHaveBeenCalledWith(
+      'send-otp',
+      expect.objectContaining({ email: user.email, purpose: 'reset-password' })
+    );
+  });
+
+  it('returns the generic forgot-password message for an unknown email', async () => {
+    const res = await request(app).post('/auth/forgot-password').send({ email: 'nobody@kiet.edu' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/reset code was sent/i);
+  });
+
+  it('returns the generic forgot-password message for an unverified user', async () => {
+    const user = makeUser();
+    await request(app).post('/auth/register').send(user).expect(200);
+    (otpEmailQueue.add as unknown as Mock).mockClear();
+    const res = await request(app).post('/auth/forgot-password').send({ email: user.email });
+    expect(res.status).toBe(200);
+    expect(otpEmailQueue.add).not.toHaveBeenCalled();
+  });
+
+  it('resets the password with a valid OTP and allows login with the new password', async () => {
+    const user = makeUser();
+    await registerAndVerify(user);
+    (otpEmailQueue.add as unknown as Mock).mockClear();
+    await request(app).post('/auth/forgot-password').send({ email: user.email }).expect(200);
+    const addMock = otpEmailQueue.add as unknown as Mock;
+    const otp = (addMock.mock.calls[0][1] as { otp: string }).otp;
+
+    const newPassword = 'NewPassword123';
+    const res = await request(app).post('/auth/reset-password').send({ email: user.email, otp, password: newPassword });
+    expect(res.status).toBe(200);
+
+    const oldLogin = await request(app).post('/auth/login').send({ email: user.email, password: user.password });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app).post('/auth/login').send({ email: user.email, password: newPassword });
+    expect(newLogin.status).toBe(200);
+  });
+
+  it('rejects password reset with an incorrect OTP', async () => {
+    const user = makeUser();
+    await registerAndVerify(user);
+    await request(app).post('/auth/forgot-password').send({ email: user.email }).expect(200);
+    const res = await request(app)
+      .post('/auth/reset-password')
+      .send({ email: user.email, otp: '000000', password: 'NewPassword123' });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects password reset when no OTP was requested', async () => {
+    const user = makeUser();
+    await registerAndVerify(user);
+    const res = await request(app)
+      .post('/auth/reset-password')
+      .send({ email: user.email, otp: '123456', password: 'NewPassword123' });
+    expect(res.status).toBe(400);
+  });
+
+  it('logs out existing sessions when the password is reset', async () => {
+    const { agent, user } = await registeredAgent();
+    await agent.get('/auth/me').expect(200);
+
+    (otpEmailQueue.add as unknown as Mock).mockClear();
+    await request(app).post('/auth/forgot-password').send({ email: user.email }).expect(200);
+    const addMock = otpEmailQueue.add as unknown as Mock;
+    const otp = (addMock.mock.calls[0][1] as { otp: string }).otp;
+    await request(app)
+      .post('/auth/reset-password')
+      .send({ email: user.email, otp, password: 'NewPassword123' })
+      .expect(200);
+
+    const res = await agent.post('/auth/refresh');
+    expect(res.status).toBe(401);
+  });
+
+  it('does not let a registration OTP be used to reset the password', async () => {
+    const user = makeUser();
+    await request(app).post('/auth/register').send(user).expect(200);
+    const addMock = otpEmailQueue.add as unknown as Mock;
+    const registerOtp = (addMock.mock.calls[0][1] as { otp: string }).otp;
+    const res = await request(app)
+      .post('/auth/reset-password')
+      .send({ email: user.email, otp: registerOtp, password: 'NewPassword123' });
+    expect(res.status).toBe(400);
   });
 });

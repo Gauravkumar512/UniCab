@@ -8,6 +8,7 @@ export interface OtpEmailJob {
   email: string;
   firstName: string;
   otp: string;
+  purpose?: 'register' | 'reset-password';
 }
 
 export const otpEmailQueue = new Queue<OtpEmailJob, void, 'send-otp'>('otp-email', {
