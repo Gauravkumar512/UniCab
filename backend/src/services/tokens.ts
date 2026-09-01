@@ -28,13 +28,27 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
   }
 }
 
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
 function refreshKey(token: string): string {
-  return `refresh:${createHash('sha256').update(token).digest('hex')}`;
+  return `refresh:${hashToken(token)}`;
+}
+
+// Index of every refresh token hash issued to a user, so a password reset
+// (or any other "log out everywhere" action) can revoke them all without
+// scanning the whole refresh:* keyspace. Expiry is refreshed on each issue
+// so the index self-cleans once a user stops generating new sessions.
+function refreshUserKey(userId: string): string {
+  return `refresh-user:${userId}`;
 }
 
 export async function issueRefreshToken(userId: string): Promise<string> {
   const token = randomBytes(32).toString('hex');
   await redis.set(refreshKey(token), JSON.stringify({ userId }), 'EX', REFRESH_TOKEN_TTL_SECONDS);
+  await redis.sadd(refreshUserKey(userId), hashToken(token));
+  await redis.expire(refreshUserKey(userId), REFRESH_TOKEN_TTL_SECONDS);
   return token;
 }
 
@@ -60,6 +74,15 @@ export async function rotateRefreshToken(token: string): Promise<RotateRefreshTo
 
 export async function revokeRefreshToken(token: string): Promise<void> {
   await redis.del(refreshKey(token));
+}
+
+export async function revokeAllRefreshTokensForUser(userId: string): Promise<void> {
+  const key = refreshUserKey(userId);
+  const hashes = await redis.smembers(key);
+  if (hashes.length > 0) {
+    await redis.del(...hashes.map((hash) => `refresh:${hash}`));
+  }
+  await redis.del(key);
 }
 
 export const ACCESS_TOKEN_TTL_MS = ACCESS_TOKEN_TTL_SECONDS * 1000;

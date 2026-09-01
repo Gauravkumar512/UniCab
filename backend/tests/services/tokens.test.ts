@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   issueRefreshToken,
+  revokeAllRefreshTokensForUser,
   revokeRefreshToken,
   rotateRefreshToken,
   signAccessToken,
@@ -31,5 +32,18 @@ describe('tokens service', () => {
     const token = await issueRefreshToken('user-123');
     await revokeRefreshToken(token);
     expect(await rotateRefreshToken(token)).toBeNull();
+  });
+
+  it('revokes every refresh token issued to a user', async () => {
+    const userId = `user-${Math.random()}`;
+    const tokenA = await issueRefreshToken(userId);
+    const tokenB = await issueRefreshToken(userId);
+    const otherUserToken = await issueRefreshToken('some-other-user');
+
+    await revokeAllRefreshTokensForUser(userId);
+
+    expect(await rotateRefreshToken(tokenA)).toBeNull();
+    expect(await rotateRefreshToken(tokenB)).toBeNull();
+    expect((await rotateRefreshToken(otherUserToken))?.userId).toBe('some-other-user');
   });
 });

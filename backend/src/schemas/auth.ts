@@ -12,12 +12,9 @@ const passwordSchema = z
 const phoneSchema = z.string().regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number');
 
 export const registerSchema = z.object({
-  email: z
-    .string()
-    .email()
-    .refine((email) => email.toLowerCase().endsWith(`@${env.COLLEGE_EMAIL_DOMAIN.toLowerCase()}`), {
-      message: `Email must belong to the ${env.COLLEGE_EMAIL_DOMAIN} domain`,
-    }),
+  email: z.email().refine((email) => email.toLowerCase().endsWith(`@${env.COLLEGE_EMAIL_DOMAIN.toLowerCase()}`), {
+    message: `Email must belong to the ${env.COLLEGE_EMAIL_DOMAIN} domain`,
+  }),
   password: passwordSchema,
   phone: phoneSchema,
   firstName: z.string().min(1).max(100),
@@ -26,21 +23,35 @@ export const registerSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(1),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const verifySchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   otp: z.string().regex(/^[0-9]{6}$/, 'OTP must be 6 digits'),
 });
 
 export type VerifyInput = z.infer<typeof verifySchema>;
 
 export const resendSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
 });
 
 export type ResendInput = z.infer<typeof resendSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.email(),
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({
+  email: z.email(),
+  otp: z.string().regex(/^[0-9]{6}$/, 'OTP must be 6 digits'),
+  password: passwordSchema,
+});
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -23,7 +23,17 @@ function escapeHtml(value: string): string {
 }
 
 function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text: string } {
+  const isResetPassword = job.purpose === 'reset-password';
   const firstName = escapeHtml(job.firstName);
+  const heading = isResetPassword ? 'Reset your password' : 'Verify your email';
+  const intro = isResetPassword
+    ? `Hi ${firstName}, use the code below to reset your password.`
+    : `Hi ${firstName}, use the code below to finish setting up your account.`;
+  const disclaimer = isResetPassword
+    ? "Didn't request this? You can safely ignore this email — your password will stay the same."
+    : "Didn't request this? You can safely ignore this email — your account is still secure.";
+  const subject = isResetPassword ? 'CampusCabShare password reset code' : 'CampusCabShare verification code';
+
   const otpDigits = job.otp
     .split('')
     .map(
@@ -36,17 +46,17 @@ function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text
 <div style="background:#f4f4f5;padding:32px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 20px;border:1px solid #e4e4e7;">
     <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.04em;color:#059669;text-transform:uppercase;">CampusCabShare</p>
-    <h1 style="margin:0 0 16px;font-size:20px;color:#18181b;">Verify your email</h1>
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#3f3f46;">Hi ${firstName}, use the code below to finish setting up your account.</p>
+    <h1 style="margin:0 0 16px;font-size:20px;color:#18181b;">${heading}</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#3f3f46;">${intro}</p>
     <div style="text-align:center;margin:0 0 20px;white-space:nowrap;">${otpDigits}</div>
     <p style="margin:0 0 4px;font-size:14px;color:#71717a;">This code expires in <strong>5 minutes</strong>.</p>
-    <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#a1a1aa;">Didn't request this? You can safely ignore this email — your account is still secure.</p>
+    <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#a1a1aa;">${disclaimer}</p>
   </div>
 </div>`.trim();
 
-  const text = `Hi ${job.firstName},\n\nYour CampusCabShare verification code is ${job.otp}. It expires in 5 minutes.\n\nDidn't request this? You can safely ignore this email.`;
+  const text = `Hi ${job.firstName},\n\nYour ${subject} is ${job.otp}. It expires in 5 minutes.\n\n${disclaimer}`;
 
-  return { subject: `CampusCabShare verification code`, html, text };
+  return { subject, html, text };
 }
 
 async function sendViaResend(job: OtpEmailJob): Promise<void> {
