@@ -39,7 +39,7 @@ A discovery/matching platform for college students traveling to the same destina
 | Routing | react-router-dom v7 |
 | HTTP | Axios (cookie-based, `withCredentials`) |
 | Icons | lucide-react |
-| Fonts | Geist, Space Grotesk, IBM Plex Mono |
+| Fonts | Manrope, IBM Plex Mono |
 | Toasts | Sonner |
 
 ---
@@ -85,7 +85,9 @@ kietcabs/
 │   │   │   └── locations.ts    # Fixed location list
 │   │   ├── components/
 │   │   │   ├── layout/         # AppLayout, Navbar, Footer, ProtectedRoute
-│   │   │   ├── ui/             # shadcn/ui primitives (button, card, dialog, etc.)
+│   │   │   ├── ui/             # shadcn/ui primitives (button, card, checkbox, dialog, etc.)
+│   │   │   ├── auth-layout.tsx     # Split navy-panel shell shared by Sign in / Create account
+│   │   │   ├── password-strength.tsx
 │   │   │   ├── empty-state.tsx
 │   │   │   ├── legal-page.tsx
 │   │   │   └── trip-stub.tsx
@@ -159,6 +161,7 @@ kietcabs/
 | `/register` | Public | Registration + OTP verification |
 | `/trips/search` | Protected | Post a trip, search rides, send connect requests |
 | `/connections` | Protected | View incoming requests, accept/decline, reveal contact |
+| `/faq` | Public | FAQ & help (searchable, categorized) |
 | `/terms` | Public | Terms of service |
 | `/privacy` | Public | Privacy policy |
 | `/support` | Public | Support / contact |
