@@ -48,7 +48,7 @@ function RouteFieldPair({
   }
 
   return (
-    <div className="relative flex rounded-xl ring-1 ring-input">
+    <div className="relative flex flex-col rounded-xl ring-1 ring-input sm:flex-row">
       <div className="min-w-0 flex-1 px-4 py-2.5">
         <span className="block text-xs font-medium text-muted-foreground">From</span>
         <Select value={from} onValueChange={(next) => onFromChange(next ?? '')}>
@@ -65,7 +65,7 @@ function RouteFieldPair({
         </Select>
       </div>
 
-      <div className="w-px shrink-0 bg-line" />
+      <div className="h-px w-full shrink-0 bg-line sm:h-auto sm:w-px" />
 
       <div className="min-w-0 flex-1 px-4 py-2.5">
         <span className="block text-xs font-medium text-muted-foreground">To</span>
@@ -89,7 +89,7 @@ function RouteFieldPair({
         aria-label="Swap from and to"
         className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card text-transit shadow-sm transition hover:bg-accent hover:text-accent-foreground"
       >
-        <ArrowLeftRight className="size-4" />
+        <ArrowLeftRight className="size-4 rotate-90 sm:rotate-0" />
       </button>
     </div>
   );
@@ -263,14 +263,14 @@ function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
   }
 
   return (
-    <div className="rounded-2xl bg-card p-5 ring-1 ring-line/60 sm:p-6">
+    <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-6">
       <h2 className="font-heading text-lg font-medium text-ink">Post a trip</h2>
       <p className="mt-1 text-sm text-muted-foreground">Let other students know you're heading out.</p>
       <form className="mt-5 flex flex-col gap-4" onSubmit={handleSubmit}>
         <RouteFieldPair from={fromLocation} to={toLocation} onFromChange={setFromLocation} onToChange={setToLocation} />
         <DateTimeFields date={travelDate} time={travelTime} onDateChange={setTravelDate} onTimeChange={setTravelTime} />
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={isSubmitting} className="bg-transit hover:bg-transit/90">
+        <Button type="submit" disabled={isSubmitting} className="w-full bg-transit hover:bg-transit/90">
           {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
           {isSubmitting ? 'Posting…' : 'Post trip'}
         </Button>
@@ -387,7 +387,7 @@ function SearchTrips() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-      <div className="rounded-2xl bg-card p-5 ring-1 ring-line/60 lg:sticky lg:top-20 lg:self-start">
+      <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-line lg:sticky lg:top-20 lg:self-start">
         <h2 className="font-heading text-lg font-medium text-ink">Find a ride partner</h2>
         <p className="mt-1 text-sm text-muted-foreground">We'll show trips within 3 hours of your time.</p>
         <form className="mt-5 flex flex-col gap-4" onSubmit={handleSearch}>
@@ -406,7 +406,7 @@ function SearchTrips() {
             timeLabel="Around"
           />
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={isSearching} className="bg-transit hover:bg-transit/90">
+          <Button type="submit" disabled={isSearching} className="w-full bg-transit hover:bg-transit/90">
             {isSearching && <Loader2 className="size-3.5 animate-spin" />}
             {isSearching ? 'Searching…' : 'Search'}
           </Button>
@@ -476,9 +476,9 @@ export function TripsSearchPage() {
   }, []);
 
   return (
-    <section className="mx-auto flex max-w-6xl flex-col gap-14 px-6 py-12">
+    <section className="mx-auto flex max-w-7xl flex-col gap-14 px-6 py-12">
       <div>
-        <h1 className="font-heading text-2xl font-medium text-ink">Trips</h1>
+        <h1 className="font-heading text-3xl font-extrabold text-ink">Find a ride</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Post where you're going, or find someone already going there.
         </p>

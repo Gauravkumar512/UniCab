@@ -42,7 +42,7 @@ export function RouteLine({ from, to }: { from: string; to: string }) {
 
 export function TripStubSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col overflow-hidden rounded-2xl bg-stub ring-1 ring-line/70 sm:flex-row">
+    <div className="flex animate-pulse flex-col overflow-hidden rounded-2xl bg-stub ring-1 ring-line sm:flex-row">
       <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
         <div className="h-4 w-28 rounded bg-line/50" />
         <div className="mt-1 h-5 w-20 rounded bg-line/40" />
@@ -68,7 +68,7 @@ export function TripStub({
   action?: ReactNode;
 }) {
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-2xl bg-stub ring-1 ring-line/70 sm:flex-row">
+    <div className="relative flex flex-col overflow-hidden rounded-2xl bg-stub ring-1 ring-line sm:flex-row">
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         {primary}
         {secondary && <p className="text-sm text-muted-foreground">{secondary}</p>}

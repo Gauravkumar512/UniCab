@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from '@/components/layout/app-layout';
 import { ProtectedRoute } from '@/components/layout/protected-route';
+import { FaqPage } from '@/pages/faq-page';
 import { ForgotPasswordPage } from '@/pages/forgot-password-page';
 import { HomePage } from '@/pages/home-page';
 import { LoginPage } from '@/pages/login-page';
@@ -31,6 +32,7 @@ export function AppRouter() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="support" element={<SupportPage />} />
+        <Route path="faq" element={<FaqPage />} />
         <Route path="terms" element={<TermsPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route
