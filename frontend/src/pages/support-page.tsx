@@ -14,7 +14,7 @@ export function SupportPage() {
 
       <a
         href={`mailto:${SUPPORT_EMAIL}`}
-        className="flex items-center gap-3 rounded-2xl bg-card p-5 ring-1 ring-line/60 transition hover:ring-transit/40"
+        className="flex items-center gap-3 rounded-2xl bg-card p-5 ring-1 ring-line transition hover:ring-transit/40"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-transit/10 text-transit">
           <Mail className="size-4" />

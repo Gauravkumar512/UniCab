@@ -1,17 +1,27 @@
+import { EyeOff, Mail, ShieldCheck, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { register as registerRequest, resend, verify } from '@/api/auth';
 import { ApiError } from '@/api/client';
+import { AuthLayout, type AuthFeature } from '@/components/auth-layout';
+import { PasswordStrengthMeter } from '@/components/password-strength';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { OtpInput } from '@/components/ui/otp-input';
 import { Label } from '@/components/ui/label';
+import { OtpInput } from '@/components/ui/otp-input';
 import { useAuth } from '@/hooks/use-auth';
 
 const COLLEGE_EMAIL_DOMAIN = import.meta.env.VITE_COLLEGE_EMAIL_DOMAIN;
 const RESEND_COOLDOWN_SECONDS = 60;
+
+const FEATURES: AuthFeature[] = [
+  { icon: ShieldCheck, label: 'KIET email verified' },
+  { icon: EyeOff, label: 'Contact details stay private' },
+  { icon: Wallet, label: 'Share your cab fare' },
+];
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -21,6 +31,8 @@ export function RegisterPage() {
   const [firstName, setFirstName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,6 +63,14 @@ export function RegisterPage() {
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!agreedToTerms) {
+      setError('You must agree to the terms to continue.');
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
@@ -100,35 +120,52 @@ export function RegisterPage() {
     }
   }
 
+  function maskEmail(value: string) {
+    const [name, domain] = value.split('@');
+    if (!domain) return value;
+    return `${name.slice(0, 1)}${'•'.repeat(Math.max(name.length - 1, 3))}@${domain}`;
+  }
+
   return (
-    <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-sm flex-col justify-center px-6 py-16">
-      <div className="rounded-2xl bg-card p-6 ring-1 ring-line/60">
+    <AuthLayout
+      heading="Find your people. Share the ride."
+      subheading="CampusCabShare helps KIET students connect with others travelling the same way."
+      features={FEATURES}
+    >
+      <div className="mx-auto flex h-full w-full max-w-sm flex-col justify-center">
         <div className="flex items-center gap-2">
           <span className={`h-1.5 flex-1 rounded-full ${step === 'form' ? 'bg-transit' : 'bg-transit/30'}`} />
           <span className={`h-1.5 flex-1 rounded-full ${step === 'otp' ? 'bg-transit' : 'bg-line'}`} />
         </div>
-        <h1 className="mt-4 font-heading text-2xl font-medium text-ink">
-          {step === 'form' ? 'Create your account' : 'Verify your email'}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {step === 'form'
-            ? `Use your college email${COLLEGE_EMAIL_DOMAIN ? ` (@${COLLEGE_EMAIL_DOMAIN})` : ''}.`
-            : `Enter the 6-digit code sent to ${email}.`}
-        </p>
-        <div className="mt-6">
-          {step === 'form' ? (
-            <form className="flex flex-col gap-4" onSubmit={handleRegister}>
+
+        {step === 'form' ? (
+          <>
+            <h2 className="mt-4 font-heading text-2xl font-bold text-ink">Create your account</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Join CampusCabShare with your KIET email
+              {COLLEGE_EMAIL_DOMAIN ? ` (@${COLLEGE_EMAIL_DOMAIN})` : ''}.
+            </p>
+            <form className="mt-6 flex flex-col gap-4" onSubmit={handleRegister}>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="firstName">First name</Label>
                 <Input id="firstName" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">College email</Label>
-                <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Label htmlFor="email">KIET email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@kiet.edu"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">We'll use this email to verify your student account.</p>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">Phone number</Label>
                 <Input id="phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Your number won't be shared until you connect with another student.</p>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="password">Password</Label>
@@ -140,38 +177,85 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
-                  At least 8 characters, with an uppercase letter, lowercase letter, and a number.
-                </p>
+                <PasswordStrengthMeter password={password} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="confirmPassword">Confirm password</Label>
+                  {confirmPassword && (
+                    <span className={confirmPassword === password ? 'text-xs font-medium text-transit' : 'text-xs font-medium text-destructive'}>
+                      {confirmPassword === password ? 'Match ✓' : 'No match'}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </div>
+              <div className="flex items-start gap-2">
+                <Checkbox
+                  id="agreedToTerms"
+                  checked={agreedToTerms}
+                  onCheckedChange={setAgreedToTerms}
+                  className="mt-0.5"
+                />
+                <Label htmlFor="agreedToTerms" className="block leading-relaxed font-normal text-xs text-muted-foreground">
+                  I agree to the{' '}
+                  <Link to="/terms" className="font-medium text-transit hover:underline">
+                    Terms of Use
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="font-medium text-transit hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </Label>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" disabled={isSubmitting} className="bg-transit hover:bg-transit/90">
+              <Button type="submit" disabled={isSubmitting} className="w-full bg-transit hover:bg-transit/90">
                 {isSubmitting ? 'Creating account…' : 'Create account'}
               </Button>
             </form>
-          ) : (
-            <form className="flex flex-col gap-4" onSubmit={handleVerify}>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="otp">Verification code</Label>
-                <OtpInput id="otp" value={otp} onChange={setOtp} disabled={isSubmitting} />
-              </div>
+          </>
+        ) : (
+          <div className="flex flex-col items-center pt-4 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-transit/10 text-transit">
+              <Mail className="size-6" />
+            </span>
+            <h2 className="mt-4 font-heading text-2xl font-bold text-ink">Verify your KIET email</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              We sent a 6-digit verification code to <span className="font-medium text-ink">{maskEmail(email)}</span>
+            </p>
+            <form className="mt-6 flex w-full flex-col items-center gap-4" onSubmit={handleVerify}>
+              <OtpInput id="otp" value={otp} onChange={setOtp} disabled={isSubmitting} />
               {error && <p className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" disabled={isSubmitting} className="bg-transit hover:bg-transit/90">
+              <Button type="submit" disabled={isSubmitting} className="w-full bg-transit hover:bg-transit/90">
                 {isSubmitting ? 'Verifying…' : 'Verify email'}
               </Button>
               <Button type="button" variant="ghost" onClick={handleResend} disabled={resendCooldown > 0}>
                 {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
               </Button>
             </form>
-          )}
-        </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Verification helps keep CampusCabShare limited to the student community.
+            </p>
+          </div>
+        )}
+
+        {step === 'form' && (
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link to="/login" className="font-medium text-transit hover:underline">
+              Sign in
+            </Link>
+          </p>
+        )}
       </div>
-      <p className="mt-4 text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
-        <Link to="/login" className="font-medium text-transit hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </section>
+    </AuthLayout>
   );
 }

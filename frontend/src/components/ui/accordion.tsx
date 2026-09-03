@@ -1,7 +1,7 @@
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion';
 
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
   return <AccordionPrimitive.Root data-slot="accordion" className={cn('flex w-full flex-col', className)} {...props} />;
@@ -17,22 +17,16 @@ function AccordionTrigger({ className, children, ...props }: AccordionPrimitive.
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          'group/accordion-trigger relative flex w-full flex-1 items-center justify-between gap-4 rounded-lg border border-transparent py-4 text-left text-sm font-medium text-ink transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-expanded:text-transit',
+          'group/accordion-trigger relative flex w-full flex-1 items-center justify-between gap-4 rounded-lg border border-transparent py-5 text-left text-base font-semibold text-ink transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-expanded:text-navy',
           className
         )}
         {...props}
       >
         {children}
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-stub text-muted-foreground transition-colors group-aria-expanded/accordion-trigger:bg-transit group-aria-expanded/accordion-trigger:text-primary-foreground">
-          <ChevronDownIcon
-            data-slot="accordion-trigger-icon"
-            className="pointer-events-none size-3.5 shrink-0 group-aria-expanded/accordion-trigger:hidden"
-          />
-          <ChevronUpIcon
-            data-slot="accordion-trigger-icon"
-            className="pointer-events-none hidden size-3.5 shrink-0 group-aria-expanded/accordion-trigger:inline"
-          />
-        </span>
+        <ChevronDownIcon
+          data-slot="accordion-trigger-icon"
+          className="pointer-events-none size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 group-aria-expanded/accordion-trigger:text-transit"
+        />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   );
