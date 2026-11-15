@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Campus Cab-Share API",
+  "description": "UniCab — Campus Cab-Share API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsc -p tsconfig.build.json && node dist/server.js",

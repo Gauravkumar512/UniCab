@@ -1,4 +1,4 @@
-name: kietcabs
+name: unicab
 
 services:
   postgres:

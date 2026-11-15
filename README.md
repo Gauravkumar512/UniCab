@@ -1,14 +1,14 @@
-# KIETCabs — Campus Cab-Share Platform
+# UniCab — Campus Cab-Share Platform
 
-A discovery/matching platform for college students traveling to the same destinations around the same time, so they can find each other and split a cab fare. The platform **introduces compatible students** — it never books, manages, or guarantees rides.
+A discovery/matching platform for college students traveling to the same destinations around the same time, so they can find each other and split a cab fare. The platform **introduces compatible students** from the same college — it never books, manages, or guarantees rides.
 
 ---
 
 ## How It Works
 
 1. **Register** with your college email (verified via OTP), set a password.
-2. **Post a trip** — pick a from/to location and travel date+time (up to 7 days out).
-3. **Search for rides** — find students on the same route within a ±3 hour window.
+2. **Post a trip** — search or drop a map pin for your pickup/drop-off location and pick a travel date+time (up to 7 days out).
+3. **Search for rides** — find students from your college on the same route within a ±3 hour window and your chosen map radius.
 4. **Connect** — send an interest request; the trip owner accepts or declines.
 5. **Coordinate** — once accepted, both parties see each other's phone number and coordinate directly.
 
@@ -47,7 +47,7 @@ A discovery/matching platform for college students traveling to the same destina
 ## Project Structure
 
 ```
-kietcabs/
+unicab/
 ├── backend/
 │   ├── prisma/                 # Prisma schema + migrations
 │   │   └── schema.prisma
