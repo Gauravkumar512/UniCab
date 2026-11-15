@@ -1,17 +1,17 @@
-import { ArrowLeftRight, CalendarIcon, Clock, Loader2, Send } from 'lucide-react';
+import { ArrowLeftRight, CalendarIcon, Clock, Loader2, MapPin, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { ApiError } from '@/api/client';
 import { createConnection } from '@/api/connections';
-import { LOCATIONS } from '@/api/locations';
+import type { PlaceSelection } from '@/api/locations';
 import { createTrip, getMyTrips, markTripDone, searchTrips, type SearchResult, type Trip } from '@/api/trips';
 import { EmptyState } from '@/components/empty-state';
+import { LocationField } from '@/components/location-picker';
 import { RouteLine, TripStub, TripStubSkeleton, type StubTone } from '@/components/trip-stub';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { withMinDuration } from '@/lib/async';
 import {
   buildTimeSlots,
@@ -24,12 +24,10 @@ import {
 import { cn } from '@/lib/utils';
 
 const TIME_SLOTS = buildTimeSlots(15);
+const RADIUS_OPTIONS = [2, 5, 10] as const;
 
 const FIELD_TRIGGER_BASE =
   'flex w-full flex-col items-start gap-1 rounded-xl px-4 py-2.5 text-left ring-1 ring-input transition hover:bg-accent/50';
-
-const FIELD_TRIGGER_CLASSES =
-  'mt-0.5 h-auto w-full justify-start gap-1.5 border-0 bg-transparent p-0 text-base font-medium text-ink hover:bg-transparent focus-visible:border-transparent focus-visible:ring-0 data-placeholder:font-normal data-placeholder:text-muted-foreground';
 
 function RouteFieldPair({
   from,
@@ -37,10 +35,10 @@ function RouteFieldPair({
   onFromChange,
   onToChange,
 }: {
-  from: string;
-  to: string;
-  onFromChange: (value: string) => void;
-  onToChange: (value: string) => void;
+  from: PlaceSelection;
+  to: PlaceSelection;
+  onFromChange: (value: PlaceSelection) => void;
+  onToChange: (value: PlaceSelection) => void;
 }) {
   function handleSwap() {
     onFromChange(to);
@@ -49,45 +47,17 @@ function RouteFieldPair({
 
   return (
     <div className="relative flex flex-col rounded-xl ring-1 ring-input sm:flex-row">
-      <div className="min-w-0 flex-1 px-4 py-2.5">
-        <span className="block text-xs font-medium text-muted-foreground">From</span>
-        <Select value={from} onValueChange={(next) => onFromChange(next ?? '')}>
-          <SelectTrigger className={FIELD_TRIGGER_CLASSES}>
-            <SelectValue placeholder="Leaving from" />
-          </SelectTrigger>
-          <SelectContent>
-            {LOCATIONS.map((location) => (
-              <SelectItem key={location} value={location}>
-                {location}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <LocationField label="From" placeholder="Leaving from (search or pin)" value={from} onChange={onFromChange} />
 
       <div className="h-px w-full shrink-0 bg-line sm:h-auto sm:w-px" />
 
-      <div className="min-w-0 flex-1 px-4 py-2.5">
-        <span className="block text-xs font-medium text-muted-foreground">To</span>
-        <Select value={to} onValueChange={(next) => onToChange(next ?? '')}>
-          <SelectTrigger className={FIELD_TRIGGER_CLASSES}>
-            <SelectValue placeholder="Going to" />
-          </SelectTrigger>
-          <SelectContent>
-            {LOCATIONS.map((location) => (
-              <SelectItem key={location} value={location}>
-                {location}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <LocationField label="To" placeholder="Going to (search or pin)" value={to} onChange={onToChange} />
 
       <button
         type="button"
         onClick={handleSwap}
         aria-label="Swap from and to"
-        className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card text-transit shadow-sm transition hover:bg-accent hover:text-accent-foreground"
+        className="absolute left-1/2 top-1/2 z-10 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card text-transit shadow-sm transition hover:bg-accent hover:text-accent-foreground"
       >
         <ArrowLeftRight className="size-4 rotate-90 sm:rotate-0" />
       </button>
@@ -224,8 +194,8 @@ const TRIP_STATUS: Record<Trip['status'], { label: string; tone: StubTone }> = {
 };
 
 function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
-  const [fromLocation, setFromLocation] = useState('');
-  const [toLocation, setToLocation] = useState('');
+  const [fromPlace, setFromPlace] = useState<PlaceSelection>({ name: '' });
+  const [toPlace, setToPlace] = useState<PlaceSelection>({ name: '' });
   const [travelDate, setTravelDate] = useState('');
   const [travelTime, setTravelTime] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -234,6 +204,11 @@ function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!fromPlace.name.trim() || !toPlace.name.trim()) {
+      setError('Please enter or pin both a pickup and drop-off location.');
+      return;
+    }
 
     if (!travelDate || !travelTime) {
       setError('Please select both a date and time.');
@@ -244,15 +219,19 @@ function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
     try {
       const trip = await withMinDuration(
         createTrip({
-          fromLocation,
-          toLocation,
+          fromLocation: fromPlace.name.trim(),
+          toLocation: toPlace.name.trim(),
+          fromLat: fromPlace.lat,
+          fromLng: fromPlace.lng,
+          toLat: toPlace.lat,
+          toLng: toPlace.lng,
           travelAt: new Date(`${travelDate}T${travelTime}`).toISOString(),
         })
       );
       onPosted(trip);
       toast.success('Trip posted.');
-      setFromLocation('');
-      setToLocation('');
+      setFromPlace({ name: '' });
+      setToPlace({ name: '' });
       setTravelDate('');
       setTravelTime('');
     } catch (err) {
@@ -265,9 +244,11 @@ function PostTripForm({ onPosted }: { onPosted: (trip: Trip) => void }) {
   return (
     <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-line sm:p-6">
       <h2 className="font-heading text-lg font-medium text-ink">Post a trip</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Let other students know you're heading out.</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Search or pin your route so students from your college can match with you.
+      </p>
       <form className="mt-5 flex flex-col gap-4" onSubmit={handleSubmit}>
-        <RouteFieldPair from={fromLocation} to={toLocation} onFromChange={setFromLocation} onToChange={setToLocation} />
+        <RouteFieldPair from={fromPlace} to={toPlace} onFromChange={setFromPlace} onToChange={setToPlace} />
         <DateTimeFields date={travelDate} time={travelTime} onDateChange={setTravelDate} onTimeChange={setTravelTime} />
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={isSubmitting} className="w-full bg-transit hover:bg-transit/90">
@@ -334,11 +315,20 @@ function MyTrips({ trips, onTripUpdated }: { trips: Trip[]; onTripUpdated: (trip
   );
 }
 
+function formatDistanceBadge(result: SearchResult): string | null {
+  if (result.fromDistanceKm == null || result.toDistanceKm == null) return null;
+  if (result.fromDistanceKm < 0.2 && result.toDistanceKm < 0.2) {
+    return 'Exact pin match';
+  }
+  return `${result.fromDistanceKm} km from pickup · ${result.toDistanceKm} km from drop`;
+}
+
 function SearchTrips() {
-  const [fromLocation, setFromLocation] = useState('');
-  const [toLocation, setToLocation] = useState('');
+  const [fromPlace, setFromPlace] = useState<PlaceSelection>({ name: '' });
+  const [toPlace, setToPlace] = useState<PlaceSelection>({ name: '' });
   const [travelDate, setTravelDate] = useState('');
   const [travelTime, setTravelTime] = useState('');
+  const [radiusKm, setRadiusKm] = useState<number>(5);
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -349,6 +339,11 @@ function SearchTrips() {
     e.preventDefault();
     setError(null);
 
+    if (!fromPlace.name.trim() || !toPlace.name.trim()) {
+      setError('Please enter or pin both a pickup and drop-off location.');
+      return;
+    }
+
     if (!travelDate || !travelTime) {
       setError('Please select both a date and time.');
       return;
@@ -358,8 +353,13 @@ function SearchTrips() {
     try {
       const data = await withMinDuration(
         searchTrips({
-          fromLocation,
-          toLocation,
+          fromLocation: fromPlace.name.trim(),
+          toLocation: toPlace.name.trim(),
+          fromLat: fromPlace.lat,
+          fromLng: fromPlace.lng,
+          toLat: toPlace.lat,
+          toLng: toPlace.lng,
+          radiusKm,
           travelAt: new Date(`${travelDate}T${travelTime}`).toISOString(),
         })
       );
@@ -386,16 +386,18 @@ function SearchTrips() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
       <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-line lg:sticky lg:top-20 lg:self-start">
         <h2 className="font-heading text-lg font-medium text-ink">Find a ride partner</h2>
-        <p className="mt-1 text-sm text-muted-foreground">We'll show trips within 3 hours of your time.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Shows trips from your college within 3 hours and your chosen map radius.
+        </p>
         <form className="mt-5 flex flex-col gap-4" onSubmit={handleSearch}>
           <RouteFieldPair
-            from={fromLocation}
-            to={toLocation}
-            onFromChange={setFromLocation}
-            onToChange={setToLocation}
+            from={fromPlace}
+            to={toPlace}
+            onFromChange={setFromPlace}
+            onToChange={setToPlace}
           />
           <DateTimeFields
             date={travelDate}
@@ -405,6 +407,28 @@ function SearchTrips() {
             dateLabel="Date"
             timeLabel="Around"
           />
+          <div className="flex items-center justify-between rounded-xl px-4 py-2 ring-1 ring-input">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <MapPin className="size-3.5 text-transit" /> Match radius
+            </span>
+            <div className="flex items-center gap-1">
+              {RADIUS_OPTIONS.map((km) => (
+                <button
+                  key={km}
+                  type="button"
+                  onClick={() => setRadiusKm(km)}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 font-mono text-xs font-medium transition',
+                    radiusKm === km
+                      ? 'bg-transit text-white'
+                      : 'text-muted-foreground hover:bg-accent hover:text-ink'
+                  )}
+                >
+                  {km} km
+                </button>
+              ))}
+            </div>
+          </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={isSearching} className="w-full bg-transit hover:bg-transit/90">
             {isSearching && <Loader2 className="size-3.5 animate-spin" />}
@@ -422,43 +446,58 @@ function SearchTrips() {
         ) : results === null ? (
           <EmptyState
             title="Search to see who's already going"
-            description="Pick a route and time on the left. Every trip within a 3-hour window of that time shows up here."
+            description="Pick or pin a route and time on the left. Every trip from your college within a 3-hour window and your selected radius shows up here."
           />
         ) : results.length === 0 ? (
           <EmptyState
             title="No matches for this route yet"
-            description="Nobody's posted this trip near that time. Post it yourself and be the first — others searching later will find you."
+            description="Nobody from your college has posted a trip within this radius and time window yet. Post it yourself above — others searching later will find you."
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {results.map((result) => (
-              <TripStub
-                key={result.id}
-                primary={<p className="font-heading text-base font-medium text-ink sm:text-lg">{result.firstName}</p>}
-                travelAt={result.travelAt}
-                status={{ label: 'Available', tone: 'active' }}
-                action={
-                  <Button
-                    size="sm"
-                    className="bg-transit hover:bg-transit/90"
-                    disabled={connectingId === result.id || sentIds.has(result.id)}
-                    onClick={() => handleConnect(result.id)}
-                  >
-                    {sentIds.has(result.id) ? (
-                      'Sent'
-                    ) : connectingId === result.id ? (
-                      <>
-                        <Loader2 className="size-3.5 animate-spin" /> Sending…
-                      </>
-                    ) : (
-                      <>
-                        <Send className="size-3.5" /> Connect
-                      </>
-                    )}
-                  </Button>
-                }
-              />
-            ))}
+            {results.map((result) => {
+              const distLabel = formatDistanceBadge(result);
+              return (
+                <TripStub
+                  key={result.id}
+                  primary={<p className="font-heading text-base font-medium text-ink sm:text-lg">{result.firstName}</p>}
+                  secondary={
+                    <span className="flex flex-col gap-1">
+                      <span className="font-medium text-ink/80">
+                        {result.fromLocation} &rarr; {result.toLocation}
+                      </span>
+                      {distLabel && (
+                        <span className="inline-flex items-center gap-1 text-xs text-transit">
+                          <MapPin className="size-3" /> {distLabel}
+                        </span>
+                      )}
+                    </span>
+                  }
+                  travelAt={result.travelAt}
+                  status={{ label: 'Available', tone: 'active' }}
+                  action={
+                    <Button
+                      size="sm"
+                      className="bg-transit hover:bg-transit/90"
+                      disabled={connectingId === result.id || sentIds.has(result.id)}
+                      onClick={() => handleConnect(result.id)}
+                    >
+                      {sentIds.has(result.id) ? (
+                        'Sent'
+                      ) : connectingId === result.id ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" /> Sending…
+                        </>
+                      ) : (
+                        <>
+                          <Send className="size-3.5" /> Connect
+                        </>
+                      )}
+                    </Button>
+                  }
+                />
+              );
+            })}
           </div>
         )}
       </div>
@@ -480,7 +519,7 @@ export function TripsSearchPage() {
       <div>
         <h1 className="font-heading text-3xl font-extrabold text-ink">Find a ride</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Post where you're going, or find someone already going there.
+          Post where you're going, or find someone from your college already heading that way.
         </p>
       </div>
 
