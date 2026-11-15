@@ -260,4 +260,33 @@ describe('auth flow', () => {
       .send({ email: user.email, otp: registerOtp, password: 'NewPassword123' });
     expect(res.status).toBe(400);
   });
+
+  it('updates the authenticated user profile (firstName and phone)', async () => {
+    const { agent } = await registeredAgent();
+    const res = await agent.patch('/auth/profile').send({ firstName: 'UpdatedName', phone: '+919988776655' });
+    expect(res.status).toBe(200);
+    expect(res.body.firstName).toBe('UpdatedName');
+    expect(res.body.phone).toBe('+919988776655');
+
+    const meRes = await agent.get('/auth/me');
+    expect(meRes.body.firstName).toBe('UpdatedName');
+    expect(meRes.body.phone).toBe('+919988776655');
+  });
+
+  it('changes password when currentPassword is valid and rejects wrong currentPassword', async () => {
+    const { agent, user } = await registeredAgent();
+
+    const wrongRes = await agent
+      .post('/auth/change-password')
+      .send({ currentPassword: 'WrongCurrentPassword1', newPassword: 'NewPassword123' });
+    expect(wrongRes.status).toBe(401);
+
+    const okRes = await agent
+      .post('/auth/change-password')
+      .send({ currentPassword: user.password, newPassword: 'NewPassword123' });
+    expect(okRes.status).toBe(200);
+
+    const newLogin = await request(app).post('/auth/login').send({ email: user.email, password: 'NewPassword123' });
+    expect(newLogin.status).toBe(200);
+  });
 });
