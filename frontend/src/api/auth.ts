@@ -4,10 +4,21 @@ export type User = {
   id: string;
   email: string;
   firstName: string;
+  phone: string;
 };
 
 export async function getMe() {
   const { data } = await apiClient.get<User>('/auth/me');
+  return data;
+}
+
+export async function updateProfile(input: { firstName?: string; phone?: string }) {
+  const { data } = await apiClient.patch<User>('/auth/profile', input);
+  return data;
+}
+
+export async function changePassword(input: { currentPassword: string; newPassword: string }) {
+  const { data } = await apiClient.post<{ message: string }>('/auth/change-password', input);
   return data;
 }
 

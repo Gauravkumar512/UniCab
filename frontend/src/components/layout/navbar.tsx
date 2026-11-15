@@ -84,6 +84,7 @@ export function Navbar() {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem render={<Link to="/trips/search">Trips</Link>} />
                 <DropdownMenuItem render={<Link to="/connections">Connections</Link>} />
+                <DropdownMenuItem render={<Link to="/profile">Profile</Link>} />
                 <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -108,6 +109,7 @@ export function Navbar() {
               {user ? (
                 <>
                   <DropdownMenuItem render={<Link to="/connections">Connections</Link>} />
+                  <DropdownMenuItem render={<Link to="/profile">Profile</Link>} />
                   <DropdownMenuItem onClick={handleLogout}>Sign out</DropdownMenuItem>
                 </>
               ) : (

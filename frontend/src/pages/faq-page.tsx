@@ -95,8 +95,8 @@ const FAQ_ITEMS: { category: CategoryKey; question: string; answer: string }[] =
   },
   {
     category: 'account',
-    question: 'Can I change my phone number or delete my account?',
-    answer: "Not yet from the app itself — email support and we'll take care of it.",
+    question: 'Can I change my phone number or password?',
+    answer: 'Yes — open your Profile from the top-right account menu to update your phone number, first name, or password anytime.',
   },
 ];
 

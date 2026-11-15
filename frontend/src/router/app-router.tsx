@@ -14,6 +14,7 @@ import { TermsPage } from '@/pages/terms-page';
 
 const TripsSearchPage = lazy(() => import('@/pages/trips-search-page').then((m) => ({ default: m.TripsSearchPage })));
 const ConnectionsPage = lazy(() => import('@/pages/connections-page').then((m) => ({ default: m.ConnectionsPage })));
+const ProfilePage = lazy(() => import('@/pages/profile-page').then((m) => ({ default: m.ProfilePage })));
 
 function LazyFallback() {
   return (
@@ -51,6 +52,16 @@ export function AppRouter() {
             <ProtectedRoute>
               <Suspense fallback={<LazyFallback />}>
                 <ConnectionsPage />
+              </Suspense>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="profile"
+          element={
+            <ProtectedRoute>
+              <Suspense fallback={<LazyFallback />}>
+                <ProfilePage />
               </Suspense>
             </ProtectedRoute>
           }
