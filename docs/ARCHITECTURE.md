@@ -1,22 +1,29 @@
-# Campus Cab-Share — Architecture & Decisions
+# UniCab — Architecture & Decisions
 
-A discovery/matching site for students traveling to the same fixed destinations
-around the same time, so they can find each other and split a cab fare. The
-platform never books, manages, or guarantees rides — it only introduces
-compatible students to each other, same scope as VITCabs.
+A discovery/matching platform for college students traveling to the same
+destinations around the same time, so they can find each other and split a cab
+fare. The platform never books, manages, or guarantees rides — it only
+introduces compatible students from the same college to each other.
 
 ---
 
 ## 1. Product Scope (locked)
 
-- **Locations are fixed** — a curated list of ~9-10 locations (airport,
-  railway station, bus stand, etc.), not freeform geolocation. A trip is a
-  **route** between two of these locations (`fromLocation` → `toLocation`),
-  not a single destination.
-- **Matching window**: `±3 hours` around a posted travel time, same route
-  (same `fromLocation` and `toLocation`) — a plain range query on the
-  timestamp, so a window crossing midnight is handled correctly with no
-  special-casing (see §7).
+- **Multi-college with automatic campus isolation**: students sign up with a
+  verified institutional email (`.edu`, `.ac.in`, `.edu.in`, or configured
+  domains in `COLLEGE_EMAIL_DOMAIN`). Both trip search and connection requests
+  automatically scope matches to peers sharing the same email domain (e.g.
+  `@collegeA.ac.in` only sees and connects with `@collegeA.ac.in`).
+- **Flexible map-pinned & autocomplete locations**: students can search any
+  place (via OpenStreetMap Nominatim/Photon autocomplete) or drop a pin on an
+  interactive Leaflet map (`fromLocation`, `toLocation` plus optional
+  `fromLat`, `fromLng`, `toLat`, `toLng`).
+- **Matching window & radius**: `±3 hours` around a posted travel time, plus
+  Haversine coordinate matching within a configurable radius (`radiusKm`,
+  default `5 km`, selectable `2 km / 5 km / 10 km`) for both pickup and
+  drop-off (with case-insensitive location name fallback when coordinates are
+  omitted). A plain range query on the timestamp handles midnight-crossing
+  windows with no special-casing (see §7).
 - **Not exclusive matching.** A trip is a discovery post, not a reservation.
   Multiple students can discover and connect to the same trip. The system does
   **not** track or enforce seat capacity.
@@ -59,10 +66,12 @@ compatible students to each other, same scope as VITCabs.
 
 ## 3. Postgres vs. Mongo — why Postgres
 
-Originally considered PostGIS for geo-radius matching, but **fixed
-locations removed the need for that.** Matching is now a plain relational
-filter (`from_location`, `to_location`, `travel_at` ± 3hr window), not a
-geospatial query.
+Originally considered PostGIS for geo-radius matching, but **time-window +
+college-domain filtering + in-memory Haversine distance calculation removed
+the need for PostGIS extensions.** Matching filters active trips by
+`travel_at` (`±3hr` window) and `college_email` domain in Postgres, then
+computes exact Haversine distance (`fromLat`/`fromLng` and `toLat`/`toLng`)
+in application memory.
 
 Postgres wins for this product because:
 1. **Transactional row locking** is essential for state-change race conditions
@@ -72,10 +81,10 @@ Postgres wins for this product because:
    graph, with `ON DELETE CASCADE` on all three relations (deleting a user
    cleanly wipes their trips and connections; deleting a trip wipes its
    connections). No need for Mongo's flexible-schema advantage here.
-3. **Composite B-tree indexing** on `(status, from_location, to_location,
-   travel_at)` is simple, fast, and fully sufficient given the small, bounded
-   (7-day) working set, and measures at ~20ms even without a cache layer at
-   this scale (see §7) — no spatial index required.
+3. **Composite B-tree indexing** on `(status, travel_at)` and
+   `(status, from_location, to_location, travel_at)` is simple, fast, and
+   fully sufficient given the bounded (7-day) working set, measuring at
+   ~20ms without needing a spatial index or cache layer (see §7).
 
 ---
 
@@ -95,8 +104,12 @@ users
 trips
   id (uuid, pk)
   user_id (fk -> users.id, ON DELETE CASCADE)
-  from_location (string, drawn from the fixed location list)
-  to_location (string, drawn from the fixed location list)
+  from_location (string, place display name)
+  to_location (string, place display name)
+  from_lat (double precision, nullable)
+  from_lng (double precision, nullable)
+  to_lat (double precision, nullable)
+  to_lng (double precision, nullable)
   travel_at (timestamp — collapsed from the earlier separate travel_date +
              travel_time fields, which were redundant/ambiguous about what
              travel_time's own date component meant)
@@ -115,13 +128,13 @@ connections
   UNIQUE (trip_id, requesting_user_id)  -- prevents duplicate connection spam
 ```
 
-The fixed location list (currently ~10 **placeholder** names, to be swapped
-for the real college-specific list later) is enforced at the application
-layer (Zod enum) on both `fromLocation` and `toLocation`, not via a separate
-`locations` table — there's no metadata beyond a name worth normalizing out.
+Locations are validated at the application layer (Zod schema: 2–200 chars,
+distinct pickup/drop-off names, optional coordinates with minimum 100m
+separation).
 
-**Index**: composite `(status, from_location, to_location, travel_at)` on
-`trips` — leading with `status` since every query filters on it first.
+**Indexes**: composite `(status, travel_at)` and
+`(status, from_location, to_location, travel_at)` on `trips` — leading with
+`status` since every query filters on it first.
 
 **IDs are UUIDs, not sequential integers** — prevents casual enumeration
 (IDOR) of trips/connections that don't belong to the requester.
@@ -193,18 +206,29 @@ to_location, travel_at`) runs in ~20ms, nowhere near slow enough to justify
 cache-aside's added complexity (invalidation on create/done/expiry, a TTL
 safety net, a cache-key scheme to keep in sync with the read path).
 
-**Search is now a plain query**:
+**Search is a plain Postgres query + Haversine filter**:
 ```ts
-const trips = await prisma.trip.findMany({
+const candidates = await prisma.trip.findMany({
   where: {
     status: 'active',
-    fromLocation,
-    toLocation,
     travelAt: { gte: anchorTime - 3h, lte: anchorTime + 3h },
     userId: { not: requesterId }, // exclude the searcher's own trips
+    user: { collegeEmail: { endsWith: `@${collegeDomain}`, mode: 'insensitive' } },
   },
-  select: { id: true, travelAt: true, user: { select: { firstName: true } } },
+  select: {
+    id: true,
+    fromLocation: true,
+    toLocation: true,
+    fromLat: true,
+    fromLng: true,
+    toLat: true,
+    toLng: true,
+    travelAt: true,
+    user: { select: { firstName: true } },
+  },
 });
+// Filtered by haversineKm(searchFrom, tripFrom) <= radiusKm && haversineKm(searchTo, tripTo) <= radiusKm
+// (or exact case-insensitive location name match when coordinates are absent)
 ```
 
 **Side effect**: dropping the cache also resolved an edge case the cache-key

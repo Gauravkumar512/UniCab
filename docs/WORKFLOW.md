@@ -1,4 +1,4 @@
-# Campus Cab-Share — Application Workflow
+# UniCab — Application Workflow
 
 How the system behaves end-to-end, step by step.
 
@@ -8,8 +8,10 @@ How the system behaves end-to-end, step by step.
 
 1. Student submits **college email, password, phone, first name** on the
    registration form.
-2. Backend validates the email domain matches the college's own domain and
-   the password meets minimum strength requirements.
+2. Backend validates the email domain belongs to an allowed academic domain
+   (`.edu`, `.ac.in`, `.edu.in`, or configured `COLLEGE_EMAIL_DOMAIN`,
+   blocking consumer email providers) and the password meets minimum strength
+   requirements.
 3. Backend generates an OTP, **hashes it** (HMAC-SHA256, separate
    `OTP_SECRET`), and stores it as one JSON value under one Redis key —
    `otp:{email}` → `{ hash, attempts: 0 }`, 5-minute TTL — so a resend or
@@ -77,15 +79,16 @@ up fresh from Postgres, not trusted from the JWT) — the frontend's
 
 ## 3. Posting a Trip
 
-1. Logged-in student selects a **from location** and a **to location** (both
-   dropdowns, currently ~10 placeholder options each, pending the real
-   college-specific list), and a single **travel date+time** (`travelAt`,
-   bounded to the next **7 days** — today through today+6, rolling; a
-   same-day trip is allowed as long as the time itself is still in the
-   future).
+1. Logged-in student searches or pins a **from location** and a **to
+   location** (via OpenStreetMap Nominatim/Photon place autocomplete or by
+   dropping a pin on the interactive Leaflet map, which captures both the
+   location name and `(lat, lng)` coordinates), and picks a single **travel
+   date+time** (`travelAt`, bounded to the next **7 days** — today through
+   today+6, rolling; a same-day trip is allowed as long as the time itself is
+   still in the future).
 2. Zod validation on the backend rejects `travelAt` outside the allowed
-   window, and rejects `fromLocation === toLocation`, before touching the
-   database.
+   window, rejects identical pickup/drop-off names or pins closer than 100m,
+   before touching the database.
 3. `INSERT` into `trips` with `status = 'active'`. Unique constraint on
    `(user_id, from_location, to_location, travel_at)` rejects an accidental
    duplicate submit — implemented as an optimistic `create()` with a
@@ -95,34 +98,37 @@ up fresh from Postgres, not trusted from the JWT) — the frontend's
 
 ## 4. Discovering Matches (pull-based, no push)
 
-1. Student opens the "Find Rides" view — this is a manual, on-demand action.
+1. Student opens the "Find a ride" view — this is a manual, on-demand action.
    There is no background notification pushing anyone here.
-2. Backend receives `{ fromLocation, toLocation, travelAt }` (the student's
-   own intended travel time, used as the search anchor).
-3. **Direct Postgres query** — no caching layer (see ARCHITECTURE.md §7;
-   the earlier cache-aside plan was dropped once search was actually built,
-   since a direct query against the existing composite index runs in ~20ms
-   at this scale). Query: `status = 'active'`, matching route, `travel_at`
-   within `±3hr` of the anchor, **excluding the searcher's own trips**
-   (`userId != requester's id` — seeing your own trip in your own search
-   results is just noise).
+2. Backend receives `{ fromLocation, toLocation, fromLat, fromLng, toLat,
+   toLng, radiusKm, travelAt }` (the student's intended route, coordinates,
+   match radius, and travel time anchor).
+3. **Direct Postgres query + Haversine radius filter** — no caching layer
+   (see ARCHITECTURE.md §7). Query: `status = 'active'`, `travel_at` within
+   `±3hr` of the anchor, **scoped to the searcher's own college email
+   domain** (`collegeEmail endsWith @<domain>`), and **excluding the
+   searcher's own trips** (`userId != requester's id`). Candidate trips are
+   matched if both pickup and drop-off fall within `radiusKm` (default 5 km)
+   using Haversine distance, or by case-insensitive location name match when
+   coordinates are omitted, and sorted by closest combined distance + time.
 4. Because this is a plain range query on `travel_at` rather than a
    per-calendar-date cache key, a `±3hr` window that crosses midnight (e.g.
    an 11:30 PM trip vs. a search anchored at 12:15 AM the next day) is
    matched correctly with no special-casing.
-5. Student sees a list of candidate trips (first name, time — no phone
-   number, ever, at this stage) — enforced by the query's `select` clause,
-   not hidden by the frontend.
+5. Student sees a list of candidate trips (first name, route, distance from
+   their pickup/drop-off, and travel time — no phone number, ever, at this
+   stage) — enforced by the query's `select` clause, not hidden by the
+   frontend.
 
 ---
 
 ## 5. Connecting
 
 1. Student sends a connect/interest request on a trip they found. Rejected
-   with `400` if the trip isn't `active`, or if the student is the trip's
-   own owner (self-connect is meaningless and would just clutter the
-   owner's own pending-requests list). Rate-limited to 20 connection
-   requests/hour per user to prevent spam.
+   with `400` if the trip isn't `active` or if the student is the trip's own
+   owner, and rejected with `403` if the trip owner belongs to a different
+   college email domain. Rate-limited to 20 connection requests/hour per user
+   to prevent spam.
 2. `INSERT` into `connections` with `status = 'pending'`. Unique constraint
    on `(trip_id, requesting_user_id)` blocks duplicate/spam requests to the
    same trip.
