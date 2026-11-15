@@ -104,3 +104,26 @@ export const resetPasswordSchema = z.object({
 });
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export const updateProfileSchema = z
+  .object({
+    firstName: z.string().trim().min(1, 'First name cannot be empty').max(100).optional(),
+    phone: phoneSchema.optional(),
+  })
+  .refine((data) => data.firstName !== undefined || data.phone !== undefined, {
+    message: 'Provide at least one field (firstName or phone) to update',
+  });
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: passwordSchema,
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: 'New password must be different from your current password',
+    path: ['newPassword'],
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

@@ -5,11 +5,13 @@ import { otpEmailQueue } from '../jobs/queue';
 import { prisma } from '../lib/prisma';
 import { isUniqueConstraintViolation } from '../lib/prismaErrors';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resendSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifySchema,
 } from '../schemas/auth';
 import { issueOtp, verifyOtp } from '../services/otp';
@@ -169,7 +171,7 @@ export async function login(req: Request, res: Response): Promise<void> {
   const refreshToken = await issueRefreshToken(user.id);
   setAuthCookies(res, accessToken, refreshToken);
 
-  res.status(200).json({ id: user.id, email: user.collegeEmail, firstName: user.firstName });
+  res.status(200).json({ id: user.id, email: user.collegeEmail, firstName: user.firstName, phone: user.phone });
 }
 
 export async function verify(req: Request, res: Response): Promise<void> {
@@ -351,5 +353,89 @@ export async function me(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  res.status(200).json({ id: user.id, email: user.collegeEmail, firstName: user.firstName });
+  res.status(200).json({ id: user.id, email: user.collegeEmail, firstName: user.firstName, phone: user.phone });
+}
+
+const CHANGE_PASSWORD_USER_LIMIT = 10;
+
+export async function updateProfile(req: Request, res: Response): Promise<void> {
+  const parsed = updateProfileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid input', issues: parsed.error.issues });
+    return;
+  }
+
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const { firstName, phone } = parsed.data;
+
+  const existing = await prisma.user.findUnique({ where: { id: userId } });
+  if (!existing) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      ...(firstName !== undefined ? { firstName } : {}),
+      ...(phone !== undefined ? { phone } : {}),
+    },
+  });
+
+  res.status(200).json({
+    id: updated.id,
+    email: updated.collegeEmail,
+    firstName: updated.firstName,
+    phone: updated.phone,
+  });
+}
+
+export async function changePassword(req: Request, res: Response): Promise<void> {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid input', issues: parsed.error.issues });
+    return;
+  }
+
+  const userId = req.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const allowed = await slidingWindowLimit(`change-password:${userId}`, CHANGE_PASSWORD_USER_LIMIT, HOUR_MS);
+  if (!allowed) {
+    res.status(429).json({ error: 'Too many password change attempts. Try again later.' });
+    return;
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const isCurrentValid = await comparePassword(parsed.data.currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    res.status(401).json({ error: 'Current password is incorrect.' });
+    return;
+  }
+
+  const passwordHash = await hashPassword(parsed.data.newPassword);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash },
+  });
+
+  await revokeAllRefreshTokensForUser(userId);
+  const accessToken = signAccessToken(userId);
+  const refreshToken = await issueRefreshToken(userId);
+  setAuthCookies(res, accessToken, refreshToken);
+
+  res.status(200).json({ message: 'Password updated successfully.' });
 }

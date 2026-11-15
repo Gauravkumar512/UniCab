@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import {
+  changePassword,
   forgotPassword,
   login,
   logout,
@@ -9,6 +10,7 @@ import {
   register,
   resend,
   resetPassword,
+  updateProfile,
   verify,
 } from '../controllers/authController';
 import { requireAuth } from '../middleware/auth';
@@ -24,3 +26,5 @@ authRouter.post('/reset-password', resetPassword);
 authRouter.post('/refresh', refresh);
 authRouter.post('/logout', logout);
 authRouter.get('/me', requireAuth, me);
+authRouter.patch('/profile', requireAuth, updateProfile);
+authRouter.post('/change-password', requireAuth, changePassword);
