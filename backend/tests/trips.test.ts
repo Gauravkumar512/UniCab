@@ -119,8 +119,63 @@ describe('trips', () => {
     const { agent } = await registeredAgent();
     const res = await agent
       .get('/trips/search')
-      .query({ fromLocation: 'Not A Real Place', toLocation: 'Railway Station', travelAt: futureIso(2) });
+      .query({ fromLocation: 'A', toLocation: 'Railway Station', travelAt: futureIso(2) });
     expect(res.status).toBe(400);
+  });
+
+  it('matches trips within the coordinate radius and isolates by college domain', async () => {
+    const ownerSameCollege = await registeredAgent({ email: `owner-${Date.now()}@uni-a.ac.in`, firstName: 'Aarav' });
+    const ownerOtherCollege = await registeredAgent({ email: `other-${Date.now()}@uni-b.ac.in`, firstName: 'Vikram' });
+    const searcher = await registeredAgent({ email: `search-${Date.now()}@uni-a.ac.in`, firstName: 'Riya' });
+    const travelAt = futureIso(4);
+
+    // Owner from same college posts a trip with coordinates (Hostel Gate -> IGI Airport T3)
+    await ownerSameCollege.agent
+      .post('/trips')
+      .send({
+        fromLocation: 'Hostel Block A',
+        toLocation: 'IGI Airport Terminal 3',
+        fromLat: 28.6304,
+        fromLng: 77.3721,
+        toLat: 28.5562,
+        toLng: 77.1,
+        travelAt,
+      })
+      .expect(201);
+
+    // Owner from different college posts an identical route
+    await ownerOtherCollege.agent
+      .post('/trips')
+      .send({
+        fromLocation: 'Hostel Block A',
+        toLocation: 'IGI Airport Terminal 3',
+        fromLat: 28.6304,
+        fromLng: 77.3721,
+        toLat: 28.5562,
+        toLng: 77.1,
+        travelAt,
+      })
+      .expect(201);
+
+    // Searcher from uni-a searches nearby coordinates (~1 km away at both ends)
+    const res = await searcher.agent.get('/trips/search').query({
+      fromLocation: 'Campus Main Gate',
+      toLocation: 'IGI Airport Terminal 2',
+      fromLat: 28.635,
+      fromLng: 77.375,
+      toLat: 28.55,
+      toLng: 77.09,
+      radiusKm: 5,
+      travelAt,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0].firstName).toBe('Aarav');
+    expect(res.body[0].fromLocation).toBe('Hostel Block A');
+    expect(res.body[0].toLocation).toBe('IGI Airport Terminal 3');
+    expect(res.body[0].fromDistanceKm).toBeTypeOf('number');
+    expect(res.body[0].toDistanceKm).toBeTypeOf('number');
   });
 
   it('excludes trips outside the +/-3 hour search window', async () => {

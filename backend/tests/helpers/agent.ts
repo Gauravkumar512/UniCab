@@ -16,7 +16,7 @@ export interface TestUser {
 export function makeUser(overrides: Partial<TestUser> = {}): TestUser {
   userCounter += 1;
   return {
-    email: `student${userCounter}@kiet.edu`,
+    email: `student${userCounter}@college.edu`,
     password: 'Password123',
     phone: '9876543210',
     firstName: 'Test',

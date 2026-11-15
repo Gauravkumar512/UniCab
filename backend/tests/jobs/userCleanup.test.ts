@@ -7,7 +7,7 @@ let userCounter = 0;
 
 function nextEmail(): string {
   userCounter += 1;
-  return `cleanup-user-${userCounter}@kiet.edu`;
+  return `cleanup-user-${userCounter}@college.edu`;
 }
 
 describe('cleanupStaleUnverifiedUsers', () => {

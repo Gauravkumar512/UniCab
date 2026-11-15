@@ -9,7 +9,7 @@ async function createUser() {
   userCounter += 1;
   return prisma.user.create({
     data: {
-      collegeEmail: `expiry-user-${userCounter}@kiet.edu`,
+      collegeEmail: `expiry-user-${userCounter}@college.edu`,
       passwordHash: 'hash',
       phone: '9876543210',
       firstName: 'Test',

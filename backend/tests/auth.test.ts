@@ -140,7 +140,7 @@ describe('auth flow', () => {
   });
 
   it('returns the generic resend message for an unknown email', async () => {
-    const res = await request(app).post('/auth/resend').send({ email: 'nobody@kiet.edu' });
+    const res = await request(app).post('/auth/resend').send({ email: 'nobody@college.edu' });
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/pending registration/i);
   });
@@ -181,7 +181,7 @@ describe('auth flow', () => {
   });
 
   it('returns the generic forgot-password message for an unknown email', async () => {
-    const res = await request(app).post('/auth/forgot-password').send({ email: 'nobody@kiet.edu' });
+    const res = await request(app).post('/auth/forgot-password').send({ email: 'nobody@college.edu' });
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/reset code was sent/i);
   });

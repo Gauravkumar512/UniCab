@@ -14,13 +14,13 @@ const baseEnv = {
   REDIS_URL: 'redis://unused',
   JWT_SECRET: 'x'.repeat(32),
   OTP_SECRET: 'x'.repeat(32),
-  COLLEGE_EMAIL_DOMAIN: 'kiet.edu',
-  EMAIL_FROM_ADDRESS: 'support@kietcabs.me',
-  EMAIL_FROM_NAME: 'Kietcabs Support',
+  COLLEGE_EMAIL_DOMAIN: 'edu,edu.in,ac.in',
+  EMAIL_FROM_ADDRESS: 'support@unicab.app',
+  EMAIL_FROM_NAME: 'UniCab Support',
   CORS_ORIGIN: 'http://localhost:5173',
 };
 
-const job = { email: 'student@kiet.edu', firstName: 'Test', otp: '123456' };
+const job = { email: 'student@college.edu', firstName: 'Test', otp: '123456' };
 
 async function loadSendOtpEmail(envOverrides: Record<string, unknown>) {
   vi.resetModules();
