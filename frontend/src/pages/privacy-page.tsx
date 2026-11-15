@@ -21,7 +21,7 @@ export function PrivacyPage() {
       <div>
         <h2>Why we collect it</h2>
         <p className="mt-2">
-          Your college email confirms you're a KIET student before you can post or connect. Your phone number is
+          Your college email confirms you're a student and matches you with peers from your own college before you can post or connect. Your phone number is
           shared with a connection only after you both accept, so you can actually coordinate the ride. Trip details
           power search and matching — nothing more.
         </p>

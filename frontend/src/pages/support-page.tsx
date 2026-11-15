@@ -2,14 +2,14 @@ import { Mail } from 'lucide-react'
 
 import { LegalPage } from '@/components/legal-page'
 
-const SUPPORT_EMAIL = 'support@campuscabshare.app'
+const SUPPORT_EMAIL = 'support@unicab.app'
 
 export function SupportPage() {
   return (
     <LegalPage title="Contact support" updated="Jul 12, 2026">
       <p>
         Trouble verifying your email, a bad match, or something that doesn't look right — email us and we'll get
-        back to you. CampusCabShare is run by students, not a college department, so replies may take a day or two.
+        back to you. UniCab is run by students, not a college department, so replies may take a day or two.
       </p>
 
       <a

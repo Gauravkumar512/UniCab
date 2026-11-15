@@ -39,7 +39,7 @@ export function Navbar() {
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-8 px-6">
         <Link to="/" className="flex items-center gap-2 font-heading text-lg font-extrabold tracking-tight text-navy">
           <LogoMark />
-          Campus<span className="text-transit">CabShare</span>
+          Uni<span className="text-transit">Cab</span>
         </Link>
         <nav className="hidden flex-1 items-center justify-center gap-1 text-sm font-medium text-muted-foreground lg:flex">
           {NAV_LINKS.map((link) =>

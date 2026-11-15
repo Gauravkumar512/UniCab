@@ -20,26 +20,26 @@ const CATEGORIES: { key: CategoryKey; label: string; icon: LucideIcon }[] = [
 const FAQ_ITEMS: { category: CategoryKey; question: string; answer: string }[] = [
   {
     category: 'getting-started',
-    question: 'Who can use CampusCabShare?',
+    question: 'Who can use UniCab?',
     answer:
-      'Any KIET student with a verified college email. Every account is verified before it can post a trip or send a connection request.',
+      'Any college student with a verified institutional email (.edu, .ac.in, .edu.in). Every account is verified before it can post a trip or send a connection request, and rides are automatically matched within your own college community.',
   },
   {
     category: 'getting-started',
-    question: 'Why do I need a KIET email?',
+    question: 'Why do I need a college email?',
     answer:
-      "It's how we confirm you're actually a KIET student — the whole point of the app is that everyone on it is a classmate, not a stranger off the internet.",
+      "It's how we confirm you're a verified college student and group you with peers from your own campus — the whole point of the app is that everyone you match with is a fellow student, not a stranger off the internet.",
   },
   {
     category: 'getting-started',
     question: 'How do I get started?',
-    answer: 'Sign up with your KIET email, verify the code we send you, then post a trip or search for one that matches your route and time.',
+    answer: 'Sign up with your college email, verify the code we send you, then post a trip or search for one by typing or pinning your route on the map.',
   },
   {
     category: 'finding-rides',
     question: 'How does ride matching work?',
     answer:
-      'Same route, and a departure time within three hours of what you searched for. Post a trip yourself if nothing matches — searches later will find you.',
+      'Search or drop a pin for your pickup and destination — UniCab finds trips from your college within your chosen radius (default 5 km) and a ±3 hour time window. Post a trip yourself if nothing matches — searches later will find you.',
   },
   {
     category: 'finding-rides',
@@ -91,7 +91,7 @@ const FAQ_ITEMS: { category: CategoryKey; question: string; answer: string }[] =
   {
     category: 'account',
     question: 'How do I reset my password?',
-    answer: 'Use "Forgot password?" on the sign-in page — we\'ll email a reset code to your KIET address.',
+    answer: 'Use "Forgot password?" on the sign-in page — we\'ll email a reset code to your college email address.',
   },
   {
     category: 'account',
@@ -209,11 +209,11 @@ export function FaqPage() {
           <div className="rounded-2xl border border-line bg-card p-6 sm:p-8">
             <div className="flex items-center gap-2.5">
               <Info className="size-5 text-muted-foreground" />
-              <h3 className="font-heading text-base font-bold text-ink">Is CampusCabShare officially affiliated with KIET?</h3>
+              <h3 className="font-heading text-base font-bold text-ink">Is UniCab officially affiliated with any college?</h3>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              No. CampusCabShare is built by KIET students for the student community — it isn&rsquo;t affiliated with or operated by
-              KIET.
+              No. UniCab is built by students for the college student community — it isn&rsquo;t officially affiliated with or operated by
+              any college or university administration.
             </p>
           </div>
         )}

@@ -112,18 +112,18 @@ export function ForgotPasswordPage() {
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {step === 'email'
-            ? "No worries. Enter your KIET email and we'll help you reset your password."
+            ? "No worries. Enter your college email and we'll help you reset your password."
             : 'Choose a password you haven\'t used before.'}
         </p>
         <div className="mt-6">
           {step === 'email' ? (
             <form className="flex flex-col gap-4" onSubmit={handleSendCode}>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">KIET email</Label>
+                <Label htmlFor="email">College email</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="name@kiet.edu"
+                  placeholder="name@college.edu"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

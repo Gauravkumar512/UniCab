@@ -18,7 +18,7 @@ const COLLEGE_EMAIL_DOMAIN = import.meta.env.VITE_COLLEGE_EMAIL_DOMAIN;
 const RESEND_COOLDOWN_SECONDS = 60;
 
 const FEATURES: AuthFeature[] = [
-  { icon: ShieldCheck, label: 'KIET email verified' },
+  { icon: ShieldCheck, label: 'College email verified' },
   { icon: EyeOff, label: 'Contact details stay private' },
   { icon: Wallet, label: 'Share your cab fare' },
 ];
@@ -129,7 +129,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       heading="Find your people. Share the ride."
-      subheading="CampusCabShare helps KIET students connect with others travelling the same way."
+      subheading="UniCab helps college students connect with peers from their campus travelling the same way."
       features={FEATURES}
     >
       <div className="mx-auto flex h-full w-full max-w-sm flex-col justify-center">
@@ -142,8 +142,8 @@ export function RegisterPage() {
           <>
             <h2 className="mt-4 font-heading text-2xl font-bold text-ink">Create your account</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Join CampusCabShare with your KIET email
-              {COLLEGE_EMAIL_DOMAIN ? ` (@${COLLEGE_EMAIL_DOMAIN})` : ''}.
+              Join UniCab with your college email
+              {COLLEGE_EMAIL_DOMAIN ? ` (${COLLEGE_EMAIL_DOMAIN})` : ''}.
             </p>
             <form className="mt-6 flex flex-col gap-4" onSubmit={handleRegister}>
               <div className="flex flex-col gap-1.5">
@@ -151,16 +151,16 @@ export function RegisterPage() {
                 <Input id="firstName" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">KIET email</Label>
+                <Label htmlFor="email">College email</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="name@kiet.edu"
+                  placeholder="name@college.edu"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">We'll use this email to verify your student account.</p>
+                <p className="text-xs text-muted-foreground">We'll use this email to verify your student account and match you with your campus.</p>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="phone">Phone number</Label>
@@ -227,7 +227,7 @@ export function RegisterPage() {
             <span className="flex size-14 items-center justify-center rounded-full bg-transit/10 text-transit">
               <Mail className="size-6" />
             </span>
-            <h2 className="mt-4 font-heading text-2xl font-bold text-ink">Verify your KIET email</h2>
+            <h2 className="mt-4 font-heading text-2xl font-bold text-ink">Verify your college email</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               We sent a 6-digit verification code to <span className="font-medium text-ink">{maskEmail(email)}</span>
             </p>
@@ -242,7 +242,7 @@ export function RegisterPage() {
               </Button>
             </form>
             <p className="mt-2 text-xs text-muted-foreground">
-              Verification helps keep CampusCabShare limited to the student community.
+              Verification helps keep UniCab limited to verified college students.
             </p>
           </div>
         )}

@@ -6,14 +6,14 @@ export function TermsPage() {
   return (
     <LegalPage title="Terms of use" updated="Jul 12, 2026">
       <p>
-        CampusCabShare is a matching tool for KIET students to find each other and split a cab. We don't book,
-        dispatch, or pay for any ride — we just help you find a classmate heading the same way at the same time.
+        UniCab is a matching tool for college students to find peers from their campus and split a cab. We don't book,
+        dispatch, or pay for any ride — we just help you find a fellow student heading the same way at the same time.
       </p>
 
       <div>
         <h2>Who can use it</h2>
         <p className="mt-2">
-          You need a verifiable KIET college email to register. Accounts are meant for currently enrolled students —
+          You need a verifiable college email to register. Accounts are meant for currently enrolled students —
           don't register with an email that isn't yours, and don't create more than one account.
         </p>
       </div>
@@ -55,7 +55,7 @@ export function TermsPage() {
       <div>
         <h2>Changes</h2>
         <p className="mt-2">
-          We may update these terms as the app changes. If you keep using CampusCabShare after a change, that counts
+          We may update these terms as the app changes. If you keep using UniCab after a change, that counts
           as accepting it.
         </p>
       </div>

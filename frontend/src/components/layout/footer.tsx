@@ -9,7 +9,7 @@ export function Footer() {
         <div className="col-span-2 sm:col-span-1">
           <p className="flex items-center gap-2 font-heading font-extrabold text-navy">
             <LogoMark />
-            Campus<span className="text-transit">CabShare</span>
+            Uni<span className="text-transit">Cab</span>
           </p>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
             Making campus commutes affordable, social, and safe.
@@ -42,7 +42,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-line px-6 py-4 text-center text-xs text-muted-foreground">
-        &copy; 2026 CampusCabShare. Built by students, for students. &middot; Not officially affiliated with KIET Group of Institutions.
+        &copy; 2026 UniCab. Built by students, for students. &middot; An independent student platform not officially affiliated with any college or university.
       </div>
     </footer>
   )

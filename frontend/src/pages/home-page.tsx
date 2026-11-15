@@ -49,23 +49,23 @@ const BENEFITS = [
   {
     icon: GraduationCap,
     title: 'Student community',
-    body: 'Verified KIET emails ensure you only ride with fellow students.',
+    body: 'Verified college emails ensure you only ride with fellow students from your campus.',
   },
   { icon: HandCoins, title: 'Share the fare', body: 'Split the ride cost instead of paying for a cab alone.' },
   { icon: Lock, title: 'Privacy first', body: 'Your phone number stays hidden until you both accept a request.' },
-  { icon: Waypoints, title: 'Smart matching', body: 'Matches trips by overlapping route and departure time.' },
+  { icon: Waypoints, title: 'Smart matching', body: 'Matches trips by nearby map radius and departure time.' },
 ];
 
 const FAQS = [
   {
-    question: 'Who can use CampusCabShare?',
+    question: 'Who can use UniCab?',
     answer:
-      'Any KIET student with a verified college email. Every account is verified before it can post a trip or send a connection request.',
+      'Any college student with a verified institutional email (.edu, .ac.in, .edu.in). Every account is verified before it can post a trip or send a connection request, and you only match with peers from your own college.',
   },
   {
     question: 'How does ride matching work?',
     answer:
-      'Same route, and a departure time within three hours of what you searched for. Post a trip yourself if nothing matches — searches later will find you.',
+      'Search or pin your pickup and destination — we match trips from your college within your chosen radius (default 5 km) and a ±3 hour time window. Post a trip yourself if nothing matches — searches later will find you.',
   },
   {
     question: 'Can I edit or cancel a trip after posting it?',
@@ -78,8 +78,8 @@ const FAQS = [
       'Only after you both accept a connection request. Sending or receiving a request never shares contact details on its own.',
   },
   {
-    question: 'Is CampusCabShare officially affiliated with KIET?',
-    answer: "No. It's built by KIET students, for the student community, and isn't affiliated with or operated by the college.",
+    question: 'Is UniCab officially affiliated with my college?',
+    answer: "No. It's built by students, for the college student community, and isn't affiliated with or operated by any college administration.",
   },
 ];
 
@@ -95,7 +95,7 @@ export function HomePage() {
             Split the fare, <span className="text-transit">not the stress.</span>
           </h1>
           <p className="mt-5 max-w-md text-base text-muted-foreground">
-            Find KIET students heading your way, connect around the same time, and share the cost of the ride.
+            Find students from your college heading your way, connect around the same time, and share the cost of the ride.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {user ? (
@@ -112,7 +112,7 @@ export function HomePage() {
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-transit" /> KIET email verification
+              <ShieldCheck className="size-4 text-transit" /> College email verification
             </span>
             <span className="flex items-center gap-1.5">
               <Lock className="size-4 text-transit" /> Contact details stay private
@@ -171,7 +171,7 @@ export function HomePage() {
       </section>
 
       <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-14 text-center">
-        <h2 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">How CampusCabShare works</h2>
+        <h2 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">How UniCab works</h2>
         <p className="mt-2 text-sm text-muted-foreground">Four simple steps to split your fare and save money.</p>
 
         <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4 sm:gap-x-6 sm:gap-y-8">
@@ -318,7 +318,7 @@ export function HomePage() {
       <section className="border-t border-line bg-info-subtle/30 px-6 py-20 text-center">
         <h2 className="font-heading text-3xl font-extrabold text-ink sm:text-4xl">Ready to save on your next ride?</h2>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-          Join KIET students already sharing rides and splitting fares.
+          Join college students already sharing rides and splitting fares.
         </p>
         <div className="mt-8">
           {user ? (

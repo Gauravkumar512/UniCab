@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
 
 const FEATURES: AuthFeature[] = [
-  { icon: CheckCircle2, label: 'KIET student community' },
+  { icon: CheckCircle2, label: 'Verified student community' },
   { icon: ShieldCheck, label: 'Privacy-first connections' },
   { icon: HandCoins, label: 'Simple fare sharing' },
 ];
@@ -45,14 +45,14 @@ export function LoginPage() {
     >
       <div className="mx-auto flex h-full w-full max-w-sm flex-col justify-center">
         <h2 className="font-heading text-2xl font-bold text-ink">Sign in</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Continue to your CampusCabShare account.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Continue to your UniCab account.</p>
         <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">KIET email</Label>
+            <Label htmlFor="email">College email</Label>
             <Input
               id="email"
               type="email"
-              placeholder="name@kiet.edu"
+              placeholder="name@college.edu"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -86,7 +86,7 @@ export function LoginPage() {
           </Link>
         </p>
         <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-          <ShieldCheck className="size-3.5" /> Your account is protected by KIET email verification.
+          <ShieldCheck className="size-3.5" /> Your account is protected by college email verification.
         </p>
       </div>
     </AuthLayout>
