@@ -39,6 +39,10 @@ model Trip {
   userId       String     @map("user_id")
   fromLocation String     @map("from_location")
   toLocation   String     @map("to_location")
+  fromLat      Float?     @map("from_lat")
+  fromLng      Float?     @map("from_lng")
+  toLat        Float?     @map("to_lat")
+  toLng        Float?     @map("to_lng")
   travelAt     DateTime   @map("travel_at")
   status       TripStatus @default(active)
   createdAt    DateTime   @default(now()) @map("created_at")
@@ -48,6 +52,7 @@ model Trip {
 
   @@unique([userId, fromLocation, toLocation, travelAt])
   @@index([status, fromLocation, toLocation, travelAt])
+  @@index([status, travelAt])
   @@map("trips")
 }
 
