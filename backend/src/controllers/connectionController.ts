@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { prisma } from '../lib/prisma';
 import { isUniqueConstraintViolation } from '../lib/prismaErrors';
+import { extractCollegeDomain } from '../schemas/auth';
 import { createConnectionSchema, updateConnectionSchema } from '../schemas/connection';
 import { slidingWindowLimit } from '../services/rateLimit';
 
@@ -29,9 +30,24 @@ export async function createConnection(req: Request, res: Response): Promise<voi
 
   const { tripId } = parsed.data;
 
-  const trip = await prisma.trip.findUnique({ where: { id: tripId } });
+  const [trip, requester] = await Promise.all([
+    prisma.trip.findUnique({
+      where: { id: tripId },
+      include: { user: { select: { collegeEmail: true } } },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { collegeEmail: true },
+    }),
+  ]);
+
   if (!trip) {
     res.status(404).json({ error: 'Trip not found.' });
+    return;
+  }
+
+  if (!requester) {
+    res.status(401).json({ error: 'Not authenticated.' });
     return;
   }
 
@@ -42,6 +58,11 @@ export async function createConnection(req: Request, res: Response): Promise<voi
 
   if (trip.userId === userId) {
     res.status(400).json({ error: 'You cannot connect to your own trip.' });
+    return;
+  }
+
+  if (extractCollegeDomain(trip.user.collegeEmail) !== extractCollegeDomain(requester.collegeEmail)) {
+    res.status(403).json({ error: 'You can only connect with students from your own college.' });
     return;
   }
 

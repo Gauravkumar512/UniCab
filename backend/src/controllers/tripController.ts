@@ -2,7 +2,8 @@ import type { Request, Response } from 'express';
 
 import { prisma } from '../lib/prisma';
 import { isUniqueConstraintViolation } from '../lib/prismaErrors';
-import { createTripSchema, searchTripsSchema } from '../schemas/trip';
+import { extractCollegeDomain } from '../schemas/auth';
+import { createTripSchema, haversineKm, searchTripsSchema } from '../schemas/trip';
 
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 
@@ -19,11 +20,20 @@ export async function createTrip(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const { fromLocation, toLocation, travelAt } = parsed.data;
+  const { fromLocation, toLocation, fromLat, fromLng, toLat, toLng, travelAt } = parsed.data;
 
   try {
     const trip = await prisma.trip.create({
-      data: { userId, fromLocation, toLocation, travelAt },
+      data: {
+        userId,
+        fromLocation,
+        toLocation,
+        fromLat: fromLat ?? null,
+        fromLng: fromLng ?? null,
+        toLat: toLat ?? null,
+        toLng: toLng ?? null,
+        travelAt,
+      },
     });
     res.status(201).json(trip);
   } catch (err) {
@@ -47,36 +57,117 @@ export async function searchTrips(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const { fromLocation, toLocation, travelAt } = parsed.data;
+  const currentUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { collegeEmail: true },
+  });
+  if (!currentUser) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+
+  const collegeDomain = extractCollegeDomain(currentUser.collegeEmail);
+  const { fromLocation, toLocation, fromLat, fromLng, toLat, toLng, radiusKm, travelAt } = parsed.data;
   const windowStart = new Date(travelAt.getTime() - THREE_HOURS_MS);
   const windowEnd = new Date(travelAt.getTime() + THREE_HOURS_MS);
 
-  const trips = await prisma.trip.findMany({
+  const hasSearchCoords =
+    fromLat !== undefined && fromLng !== undefined && toLat !== undefined && toLng !== undefined;
+
+  const candidates = await prisma.trip.findMany({
     where: {
       status: 'active',
-      fromLocation,
-      toLocation,
       travelAt: { gte: windowStart, lte: windowEnd },
       userId: { not: userId },
+      user: {
+        collegeEmail: {
+          endsWith: `@${collegeDomain}`,
+          mode: 'insensitive',
+        },
+      },
     },
     select: {
       id: true,
+      fromLocation: true,
+      toLocation: true,
+      fromLat: true,
+      fromLng: true,
+      toLat: true,
+      toLng: true,
       travelAt: true,
       user: { select: { firstName: true } },
     },
     orderBy: { travelAt: 'asc' },
-    take: 50,
   });
 
+  const normalizedFrom = fromLocation.toLowerCase();
+  const normalizedTo = toLocation.toLowerCase();
+
+  type MatchedTrip = (typeof candidates)[number] & {
+    fromDistanceKm: number | null;
+    toDistanceKm: number | null;
+  };
+
+  const matchedTrips: MatchedTrip[] = [];
+
+  for (const trip of candidates) {
+    const hasTripCoords =
+      trip.fromLat !== null && trip.fromLng !== null && trip.toLat !== null && trip.toLng !== null;
+
+    if (hasSearchCoords && hasTripCoords) {
+      const fromDist = haversineKm(fromLat, fromLng, trip.fromLat!, trip.fromLng!);
+      const toDist = haversineKm(toLat, toLng, trip.toLat!, trip.toLng!);
+
+      if (fromDist <= radiusKm && toDist <= radiusKm) {
+        matchedTrips.push({
+          ...trip,
+          fromDistanceKm: Math.round(fromDist * 10) / 10,
+          toDistanceKm: Math.round(toDist * 10) / 10,
+        });
+        continue;
+      }
+    }
+
+    if (
+      trip.fromLocation.toLowerCase() === normalizedFrom &&
+      trip.toLocation.toLowerCase() === normalizedTo
+    ) {
+      matchedTrips.push({
+        ...trip,
+        fromDistanceKm: null,
+        toDistanceKm: null,
+      });
+    }
+  }
+
+  matchedTrips.sort((a, b) => {
+    const distA = (a.fromDistanceKm ?? 0) + (a.toDistanceKm ?? 0);
+    const distB = (b.fromDistanceKm ?? 0) + (b.toDistanceKm ?? 0);
+    if (Math.abs(distA - distB) > 0.3) {
+      return distA - distB;
+    }
+    return a.travelAt.getTime() - b.travelAt.getTime();
+  });
+
+  const topTrips = matchedTrips.slice(0, 50);
+
   const existingConnections = await prisma.connection.findMany({
-    where: { requestingUserId: userId, tripId: { in: trips.map((trip) => trip.id) } },
+    where: { requestingUserId: userId, tripId: { in: topTrips.map((trip) => trip.id) } },
     select: { tripId: true },
   });
   const requestedTripIds = new Set(existingConnections.map((connection) => connection.tripId));
 
   res.status(200).json(
-    trips.map((trip) => ({
+    topTrips.map((trip) => ({
       id: trip.id,
+      fromLocation: trip.fromLocation,
+      toLocation: trip.toLocation,
+      fromLat: trip.fromLat,
+      fromLng: trip.fromLng,
+      toLat: trip.toLat,
+      toLng: trip.toLng,
+      fromDistanceKm: trip.fromDistanceKm,
+      toDistanceKm: trip.toDistanceKm,
       travelAt: trip.travelAt,
       firstName: trip.user.firstName,
       alreadyRequested: requestedTripIds.has(trip.id),
@@ -93,7 +184,18 @@ export async function getMyTrips(req: Request, res: Response): Promise<void> {
 
   const trips = await prisma.trip.findMany({
     where: { userId },
-    select: { id: true, fromLocation: true, toLocation: true, travelAt: true, status: true, createdAt: true },
+    select: {
+      id: true,
+      fromLocation: true,
+      toLocation: true,
+      fromLat: true,
+      fromLng: true,
+      toLat: true,
+      toLng: true,
+      travelAt: true,
+      status: true,
+      createdAt: true,
+    },
     orderBy: { travelAt: 'desc' },
   });
 

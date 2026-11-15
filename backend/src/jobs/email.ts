@@ -32,7 +32,7 @@ function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text
   const disclaimer = isResetPassword
     ? "Didn't request this? You can safely ignore this email — your password will stay the same."
     : "Didn't request this? You can safely ignore this email — your account is still secure.";
-  const subject = isResetPassword ? 'CampusCabShare password reset code' : 'CampusCabShare verification code';
+  const subject = isResetPassword ? 'UniCab password reset code' : 'UniCab verification code';
 
   const otpDigits = job.otp
     .split('')
@@ -45,7 +45,7 @@ function renderOtpEmail(job: OtpEmailJob): { subject: string; html: string; text
   const html = `
 <div style="background:#f4f4f5;padding:32px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 20px;border:1px solid #e4e4e7;">
-    <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.04em;color:#059669;text-transform:uppercase;">CampusCabShare</p>
+    <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.04em;color:#059669;text-transform:uppercase;">UniCab</p>
     <h1 style="margin:0 0 16px;font-size:20px;color:#18181b;">${heading}</h1>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#3f3f46;">${intro}</p>
     <div style="text-align:center;margin:0 0 20px;white-space:nowrap;">${otpDigits}</div>

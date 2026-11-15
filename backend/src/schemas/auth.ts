@@ -11,9 +11,58 @@ const passwordSchema = z
 
 const phoneSchema = z.string().regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number');
 
+const CONSUMER_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.in',
+  'Yahoo.co.in',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'proton.me',
+  'protonmail.com',
+  'rediffmail.com',
+  'aol.com',
+  'zoho.com',
+  'yandex.com',
+  'mail.com',
+]);
+
+const ACADEMIC_TLD_SUFFIXES = new Set(['edu', 'ac.in', 'edu.in', 'ac.uk', 'edu.au']);
+
+export function extractCollegeDomain(email: string): string {
+  const parts = email.trim().toLowerCase().split('@');
+  return parts.length === 2 ? (parts[1] ?? '') : '';
+}
+
+export function isValidCollegeEmail(email: string): boolean {
+  const domain = extractCollegeDomain(email);
+  if (!domain || !domain.includes('.') || CONSUMER_EMAIL_DOMAINS.has(domain)) {
+    return false;
+  }
+
+  const configuredRules = env.COLLEGE_EMAIL_DOMAIN.split(',')
+    .map((rule) => rule.trim().toLowerCase().replace(/^[@.]+/, ''))
+    .filter(Boolean);
+
+  if (configuredRules.length === 0) {
+    return false;
+  }
+
+  return configuredRules.some((rule) => {
+    if (rule === '*') return true;
+    if (ACADEMIC_TLD_SUFFIXES.has(rule)) {
+      return domain.endsWith(`.${rule}`) && domain.length > rule.length + 1;
+    }
+    return domain === rule || domain.endsWith(`.${rule}`);
+  });
+}
+
 export const registerSchema = z.object({
-  email: z.email().refine((email) => email.toLowerCase().endsWith(`@${env.COLLEGE_EMAIL_DOMAIN.toLowerCase()}`), {
-    message: `Email must belong to the ${env.COLLEGE_EMAIL_DOMAIN} domain`,
+  email: z.email().refine((email) => isValidCollegeEmail(email), {
+    message: 'Please use a valid college or university email address (e.g. .edu, .ac.in, .edu.in)',
   }),
   password: passwordSchema,
   phone: phoneSchema,
