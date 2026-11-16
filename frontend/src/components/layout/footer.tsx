@@ -19,8 +19,8 @@ export function Footer() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Product</p>
           <nav className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
-            <Link to="/trips/search" className="hover:text-navy">Find a ride</Link>
-            <Link to="/trips/search" className="hover:text-navy">Post a trip</Link>
+            <Link to="/trips/search?mode=search" className="hover:text-navy">Find a ride</Link>
+            <Link to="/trips/search?mode=post" className="hover:text-navy">Post a trip</Link>
             <Link to="/#how-it-works" className="hover:text-navy">How it works</Link>
           </nav>
         </div>
