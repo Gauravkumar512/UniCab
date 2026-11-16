@@ -128,10 +128,18 @@ export async function searchTrips(req: Request, res: Response): Promise<void> {
       }
     }
 
-    if (
-      trip.fromLocation.toLowerCase() === normalizedFrom &&
-      trip.toLocation.toLowerCase() === normalizedTo
-    ) {
+    const tripFromLower = trip.fromLocation.toLowerCase();
+    const tripToLower = trip.toLocation.toLowerCase();
+    const fromTextMatch =
+      tripFromLower === normalizedFrom ||
+      (normalizedFrom.length >= 3 &&
+        (tripFromLower.includes(normalizedFrom) || normalizedFrom.includes(tripFromLower)));
+    const toTextMatch =
+      tripToLower === normalizedTo ||
+      (normalizedTo.length >= 3 &&
+        (tripToLower.includes(normalizedTo) || normalizedTo.includes(tripToLower)));
+
+    if (fromTextMatch && toTextMatch) {
       matchedTrips.push({
         ...trip,
         fromDistanceKm: null,
