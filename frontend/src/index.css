@@ -2,15 +2,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/manrope";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: 'Manrope Variable', sans-serif;
-    --font-sans: 'Manrope Variable', sans-serif;
-    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-heading: 'Plus Jakarta Sans', 'Manrope Variable', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', 'Manrope Variable', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Inter', system-ui, -apple-system, sans-serif;
     --color-ink: var(--ink);
     --color-platform: var(--platform);
     --color-transit: var(--transit);
@@ -62,15 +60,15 @@
 
 :root {
     /* Campus Momentum — UniCab design system */
-    --ink: #111c2d;
-    --platform: #fff9f0;
+    --ink: #0f172a;
+    --platform: #fcfaf7;
     --navy: #0b1f3a;
-    --navy-light: #173f6b;
+    --navy-light: #1e3a5f;
     --transit: #f97316;
     --amber: #fbbf24;
     --stub: #ffffff;
-    --line: #e5e7eb;
-    --info-subtle: #eef4fa;
+    --line: #e2e8f0;
+    --info-subtle: #eff6ff;
 
     --background: var(--platform);
     --foreground: var(--ink);
@@ -82,11 +80,11 @@
     --primary-foreground: #ffffff;
     --secondary: var(--info-subtle);
     --secondary-foreground: var(--navy-light);
-    --muted: #f1efe6;
-    --muted-foreground: #6b7280;
+    --muted: #f1f5f9;
+    --muted-foreground: #64748b;
     --accent: var(--info-subtle);
     --accent-foreground: var(--navy-light);
-    --destructive: #ba1a1a;
+    --destructive: #dc2626;
     --border: var(--line);
     --input: var(--line);
     --ring: var(--transit);
@@ -155,18 +153,21 @@
         @apply border-border outline-ring/50;
     }
 
-    body {
-        @apply bg-background text-foreground;
+    html {
+        @apply font-sans antialiased;
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
-    html {
-        @apply font-sans;
+    body {
+        @apply bg-background text-foreground text-[15px] leading-relaxed;
     }
 
     h1,
     h2,
     h3,
     h4 {
-        @apply font-heading;
+        @apply font-heading tracking-tight;
     }
 }
