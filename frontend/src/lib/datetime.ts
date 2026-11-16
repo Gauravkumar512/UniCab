@@ -56,3 +56,22 @@ export function formatTimeValue(value: string) {
     minute: '2-digit',
   });
 }
+
+/**
+ * Returns a `{ date, time }` preset rounded up to the nearest `stepMinutes`
+ * after `offsetMinutes` from now. Useful for 1-tap "In 1 hr" / "In 2 hrs" chips.
+ */
+export function getFutureDateTimePreset(offsetMinutes = 60, stepMinutes = 15): { date: string; time: string } {
+  const target = new Date(Date.now() + offsetMinutes * 60 * 1000);
+  const remainder = target.getMinutes() % stepMinutes;
+  if (remainder !== 0) {
+    target.setMinutes(target.getMinutes() + (stepMinutes - remainder));
+  }
+  target.setSeconds(0, 0);
+  const hours = String(target.getHours()).padStart(2, '0');
+  const mins = String(target.getMinutes()).padStart(2, '0');
+  return {
+    date: toDateInputValue(target),
+    time: `${hours}:${mins}`,
+  };
+}

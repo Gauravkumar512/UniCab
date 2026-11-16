@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { formatStubDate, formatStubTime } from '@/lib/datetime';
@@ -30,13 +31,17 @@ export function StatusPill({ label, tone }: { label: string; tone: StubTone }) {
 
 export function RouteLine({ from, to }: { from: string; to: string }) {
   return (
-    <p className="flex items-center gap-2 font-heading text-base font-medium leading-tight text-ink sm:text-lg">
-      <span>{from}</span>
-      <span className="h-px flex-1 min-w-4 max-w-10 border-t border-dashed border-line" aria-hidden />
-      <span className="text-line">&middot;</span>
-      <span className="h-px flex-1 min-w-4 max-w-10 border-t border-dashed border-line" aria-hidden />
-      <span>{to}</span>
-    </p>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-heading text-base font-semibold leading-snug text-ink sm:text-lg">
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <span className="size-2.5 shrink-0 rounded-full border-2 border-navy" aria-hidden />
+        <span className="truncate">{from}</span>
+      </span>
+      <ArrowRight className="size-4 shrink-0 text-transit" aria-hidden />
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <span className="size-2.5 shrink-0 rounded-full bg-transit" aria-hidden />
+        <span className="truncate">{to}</span>
+      </span>
+    </div>
   );
 }
 
@@ -68,17 +73,17 @@ export function TripStub({
   action?: ReactNode;
 }) {
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-2xl bg-stub ring-1 ring-line sm:flex-row">
-      <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
+    <div className="relative flex flex-col overflow-hidden rounded-2xl bg-stub shadow-xs ring-1 ring-line transition hover:ring-transit/30 sm:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
         {primary}
-        {secondary && <p className="text-sm text-muted-foreground">{secondary}</p>}
+        {secondary && <div className="text-sm text-muted-foreground">{secondary}</div>}
         <p className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
-          <span className="text-xl font-medium text-ink">{formatStubTime(travelAt)}</span>
+          <span className="text-lg font-semibold text-ink sm:text-xl">{formatStubTime(travelAt)}</span>
           <span className="text-xs text-muted-foreground">{formatStubDate(travelAt)}</span>
         </p>
       </div>
 
-      <div className="relative flex shrink-0 flex-row items-center justify-between gap-3 border-t border-dashed border-line px-4 py-3 sm:w-[152px] sm:flex-col sm:items-center sm:justify-center sm:border-t-0 sm:border-l sm:px-4 sm:py-4">
+      <div className="relative flex shrink-0 flex-row items-center justify-between gap-3 border-t border-dashed border-line px-4 py-3 sm:w-[160px] sm:flex-col sm:items-center sm:justify-center sm:border-t-0 sm:border-l sm:px-4 sm:py-4">
         <span className="absolute left-0 top-0 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-platform" />
         <span className="absolute right-0 top-0 size-5 translate-x-1/2 -translate-y-1/2 rounded-full bg-platform sm:right-auto sm:bottom-0 sm:left-0 sm:top-auto sm:-translate-x-1/2 sm:translate-y-1/2" />
         {status && <StatusPill label={status.label} tone={status.tone} />}

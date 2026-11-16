@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Crosshair, Loader2, MapPin, Navigation, Search, X } from 'lucide-react';
+import { Clock, Crosshair, Loader2, MapPin, Navigation, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -14,6 +14,38 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+
+const RECENT_PLACES_KEY = 'unicab_recent_places_v1';
+const QUICK_PLACE_CHIPS = ['Railway Station', 'Metro Station', 'Airport', 'Campus Main Gate'] as const;
+
+function loadRecentPlaces(): PlaceSelection[] {
+  try {
+    const raw = localStorage.getItem(RECENT_PLACES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is PlaceSelection =>
+          Boolean(item && typeof item === 'object' && typeof (item as PlaceSelection).name === 'string')
+      )
+      .slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentPlace(place: PlaceSelection) {
+  const trimmed = place.name.trim();
+  if (!trimmed) return;
+  try {
+    const existing = loadRecentPlaces().filter((p) => p.name.toLowerCase() !== trimmed.toLowerCase());
+    const updated = [{ ...place, name: trimmed }, ...existing].slice(0, 4);
+    localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const PIN_MARKER_ICON = L.divIcon({
   className: 'unicab-map-pin',
@@ -288,6 +320,7 @@ export function LocationField({
 }) {
   const [inputText, setInputText] = useState(value.name);
   const [suggestions, setSuggestions] = useState<PlaceSelection[]>([]);
+  const [recentPlaces, setRecentPlaces] = useState<PlaceSelection[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
@@ -296,6 +329,12 @@ export function LocationField({
   useEffect(() => {
     setInputText(value.name);
   }, [value.name]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRecentPlaces(loadRecentPlaces());
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -336,6 +375,8 @@ export function LocationField({
   }, [inputText, isOpen]);
 
   function handleSelectPlace(place: PlaceSelection) {
+    saveRecentPlace(place);
+    setRecentPlaces(loadRecentPlaces());
     setInputText(place.name);
     onChange(place);
     setIsOpen(false);
@@ -386,7 +427,7 @@ export function LocationField({
         </div>
       </div>
 
-      <div className="relative mt-0.5 flex items-center">
+      <div className="relative mt-0.5 flex items-center pr-8">
         <input
           type="text"
           value={inputText}
@@ -398,7 +439,7 @@ export function LocationField({
             onChange({ name: next, lat: undefined, lng: undefined });
           }}
           placeholder={placeholder}
-          className="w-full truncate bg-transparent pr-6 text-base font-medium text-ink placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
+          className="w-full truncate bg-transparent pr-5 text-sm font-semibold text-ink placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
         />
         {inputText && (
           <button
@@ -409,7 +450,7 @@ export function LocationField({
               onChange({ name: '' });
               setSuggestions([]);
             }}
-            className="absolute right-0 text-muted-foreground hover:text-ink"
+            className="absolute right-8 text-muted-foreground hover:text-ink"
           >
             <X className="size-3.5" />
           </button>
@@ -467,9 +508,49 @@ export function LocationField({
               No exact place found — you can still use this text or click <strong>Drop pin on map</strong>.
             </p>
           ) : (
-            <p className="px-2.5 py-2.5 text-center text-xs text-muted-foreground">
-              Type a college, station, airport, or sector, or drop a pin on the map.
-            </p>
+            <div className="mt-1.5 flex flex-col gap-2 px-1.5 py-1">
+              {recentPlaces.length > 0 && (
+                <div>
+                  <span className="flex items-center gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Clock className="size-2.5" /> Recent places
+                  </span>
+                  <div className="mt-1 flex flex-col">
+                    {recentPlaces.map((place, idx) => (
+                      <button
+                        key={`${place.name}-${idx}`}
+                        type="button"
+                        onClick={() => handleSelectPlace(place)}
+                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-accent"
+                      >
+                        <MapPin className="size-3.5 shrink-0 text-transit" />
+                        <span className="truncate font-medium text-ink">{place.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="flex items-center gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Sparkles className="size-2.5 text-transit" /> Quick search
+                </span>
+                <div className="mt-1 flex flex-wrap gap-1 px-1 pb-1">
+                  {QUICK_PLACE_CHIPS.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setInputText(chip);
+                        onChange({ name: chip, lat: undefined, lng: undefined });
+                      }}
+                      className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-medium text-ink transition hover:bg-transit/15 hover:text-transit"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
       )}
