@@ -272,7 +272,7 @@ npm run dev
 | `COLLEGE_EMAIL_DOMAIN` | `edu,edu.in,ac.in` | Comma-separated allowed academic suffixes or specific college domains |
 | `RESEND_API_KEY` | `re_...` | Primary transactional email provider API key |
 | `BREVO_API_KEY` | `xkeysib-...` | Automatic fallback email provider API key |
-| `EMAIL_FROM_ADDRESS` | `support@unicab.app` | Sender email address for OTP emails |
+| `EMAIL_FROM_ADDRESS` | `support.unicab.app@gmail.com` | Sender email address for OTP emails |
 | `EMAIL_FROM_NAME` | `UniCab` | Sender display name |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed frontend origin for credentialed requests |
 

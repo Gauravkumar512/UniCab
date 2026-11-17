@@ -2,7 +2,7 @@ import { Mail } from 'lucide-react'
 
 import { LegalPage } from '@/components/legal-page'
 
-const SUPPORT_EMAIL = 'support@unicab.app'
+const SUPPORT_EMAIL = 'support.unicab.app@gmail.com'
 
 export function SupportPage() {
   return (

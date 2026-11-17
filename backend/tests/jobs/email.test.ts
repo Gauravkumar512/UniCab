@@ -15,7 +15,7 @@ const baseEnv = {
   JWT_SECRET: 'x'.repeat(32),
   OTP_SECRET: 'x'.repeat(32),
   COLLEGE_EMAIL_DOMAIN: 'edu,edu.in,ac.in',
-  EMAIL_FROM_ADDRESS: 'support@unicab.app',
+  EMAIL_FROM_ADDRESS: 'support.unicab.app@gmail.com',
   EMAIL_FROM_NAME: 'UniCab Support',
   CORS_ORIGIN: 'http://localhost:5173',
 };
